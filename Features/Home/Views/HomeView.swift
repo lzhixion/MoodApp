@@ -12,30 +12,51 @@ struct HomeView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(spacing: 24) {
-                    // 问候区域
-                    greetingSection
+            ZStack(alignment: .bottom) {
+                // 主内容区域
+                ScrollView {
+                    VStack(spacing: 24) {
+                        // 问候区域
+                        greetingSection
 
-                    // 心情选择区域
-                    moodSelectorSection
+                        // 心情选择区域
+                        moodSelectorSection
 
-                    // 标签选择区域
-                    tagSelectorSection
+                        // 标签选择区域
+                        tagSelectorSection
 
-                    // 备注输入区域
-                    noteInputSection
-
-                    Spacer().frame(height: 100)
+                        // 备注输入区域
+                        noteInputSection
+                    }
+                    .padding(.horizontal, AppSpacing.pageMargin)
+                    .padding(.top, 20)
+                    .padding(.bottom, 100) // 为底部按钮留出空间
                 }
-                .padding(.horizontal, AppSpacing.pageMargin)
-                .padding(.top, 20)
+                .background(AppColors.background)
+                .onTapGesture {
+                    hideKeyboard()
+                }
+
+                // 固定在底部的提交按钮
+                VStack(spacing: 0) {
+                    // 渐变遮罩，产生阴影效果
+                    LinearGradient(
+                        gradient: Gradient(colors: [
+                            AppColors.background.opacity(0),
+                            AppColors.background
+                        ]),
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                    .frame(height: 20)
+
+                    submitButton
+                        .padding(.horizontal, AppSpacing.pageMargin)
+                        .padding(.bottom, 16)
+                        .background(AppColors.background)
+                }
             }
-            .background(AppColors.background)
             .navigationBarHidden(true)
-            .onTapGesture {
-                hideKeyboard()
-            }
             .task {
                 await viewModel.loadTags()
             }
@@ -69,27 +90,43 @@ struct HomeView: View {
 
     // MARK: - Mood Selector Section
     private var moodSelectorSection: some View {
-        VStack(spacing: 16) {
-            // 第一排：开心、平静、一般
-            HStack(spacing: 16) {
-                ForEach([MoodType.happy, MoodType.calm, MoodType.neutral], id: \.self) { mood in
-                    MoodButton(
-                        mood: mood,
-                        isSelected: viewModel.selectedMood == mood
-                    ) {
-                        viewModel.selectMood(mood)
+        VStack(alignment: .leading, spacing: 12) {
+            if #available(iOS 16.0, *) {
+                FlowLayout(spacing: 16) {
+                    ForEach(MoodType.allCases, id: \.self) { mood in
+                        MoodButton(
+                            mood: mood,
+                            isSelected: viewModel.selectedMood == mood
+                        ) {
+                            viewModel.selectMood(mood)
+                        }
                     }
                 }
-            }
+            } else {
+                // iOS 15 fallback - 使用固定布局
+                VStack(spacing: 16) {
+                    // 第一排：开心、平静、一般
+                    HStack(spacing: 16) {
+                        ForEach([MoodType.happy, MoodType.calm, MoodType.neutral], id: \.self) { mood in
+                            MoodButton(
+                                mood: mood,
+                                isSelected: viewModel.selectedMood == mood
+                            ) {
+                                viewModel.selectMood(mood)
+                            }
+                        }
+                    }
 
-            // 第二排：低落、难过
-            HStack(spacing: 16) {
-                ForEach([MoodType.low, MoodType.sad], id: \.self) { mood in
-                    MoodButton(
-                        mood: mood,
-                        isSelected: viewModel.selectedMood == mood
-                    ) {
-                        viewModel.selectMood(mood)
+                    // 第二排：低落、难过
+                    HStack(spacing: 16) {
+                        ForEach([MoodType.low, MoodType.sad], id: \.self) { mood in
+                            MoodButton(
+                                mood: mood,
+                                isSelected: viewModel.selectedMood == mood
+                            ) {
+                                viewModel.selectMood(mood)
+                            }
+                        }
                     }
                 }
             }
@@ -158,6 +195,35 @@ struct HomeView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
             }
         }
+    }
+
+    // MARK: - Submit Button
+    private var submitButton: some View {
+        Button(action: {
+            Task {
+                await viewModel.submitMood()
+            }
+        }) {
+            HStack {
+                if viewModel.isLoading {
+                    ProgressView()
+                        .progressViewStyle(CircularProgressViewStyle(tint: .white))
+                } else {
+                    Text("记录心情")
+                        .font(AppFonts.body())
+                        .fontWeight(.semibold)
+                }
+            }
+            .foregroundColor(.white)
+            .frame(maxWidth: .infinity)
+            .frame(height: 50)
+            .background(
+                RoundedRectangle(cornerRadius: 12)
+                    .fill(viewModel.canSubmit ? AppColors.primary : AppColors.primary.opacity(0.5))
+            )
+            .shadow(color: Color.black.opacity(0.1), radius: 8, x: 0, y: 4)
+        }
+        .disabled(!viewModel.canSubmit)
     }
 }
 

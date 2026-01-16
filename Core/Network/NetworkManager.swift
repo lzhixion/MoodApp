@@ -55,8 +55,8 @@ enum APIEndpoint {
     case logout
 
     // User
-    case profile
-    case updateProfile
+    case userInfo
+    case updateUserInfo
 
     // Mood
     case createMood
@@ -66,12 +66,10 @@ enum APIEndpoint {
 
     // Stats
     case statsSummary
-    case weekStats
-    case monthStats
 
     // Report
-    case weeklyReportList
-    case weeklyReportDetail(Int)
+    case reportList
+    case reportDetail(Int)
 
     // Base
     case tags
@@ -86,26 +84,22 @@ enum APIEndpoint {
             return "/auth/refresh"
         case .logout:
             return "/auth/logout"
-        case .profile, .updateProfile:
-            return "/api/user/profile"
+        case .userInfo, .updateUserInfo:
+            return "/api/user/info"
         case .createMood:
-            return "/api/mood/record"
+            return "/api/mood"
         case .deleteMood(let id):
-            return "/api/mood/record/\(id)"
+            return "/api/mood/\(id)"
         case .calendar(let year, let month):
             return "/api/mood/calendar?year=\(year)&month=\(month)"
         case .dayDetail(let date):
-            return "/api/mood/day/\(date)"
+            return "/api/mood/day?date=\(date)"
         case .statsSummary:
             return "/api/stats/summary"
-        case .weekStats:
-            return "/api/stats/week"
-        case .monthStats:
-            return "/api/stats/month"
-        case .weeklyReportList:
-            return "/api/report/weekly/list"
-        case .weeklyReportDetail(let id):
-            return "/api/report/weekly/\(id)"
+        case .reportList:
+            return "/api/report/list"
+        case .reportDetail(let id):
+            return "/api/report/\(id)"
         case .tags:
             return "/api/tag/list"
         }
@@ -124,7 +118,7 @@ enum APIEndpoint {
         switch self {
         case .login, .register, .refreshToken, .createMood:
             return .post
-        case .updateProfile:
+        case .updateUserInfo:
             return .put
         case .deleteMood, .logout:
             return .delete
@@ -158,7 +152,7 @@ actor NetworkManager {
 
         // 配置JSON解码器
         self.decoder = JSONDecoder()
-        self.decoder.keyDecodingStrategy = .convertFromSnakeCase
+        // 后端使用camelCase，无需转换
     }
 
     // MARK: - Generic Request

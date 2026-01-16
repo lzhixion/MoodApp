@@ -23,7 +23,7 @@ class AuthService {
             refreshToken: authResponse.refreshToken,
             expiresIn: authResponse.expiresIn
         )
-        await TokenManager.shared.saveTokens(tokenResponse)
+        TokenManager.shared.saveTokens(tokenResponse)
 
         // 3. 返回用户信息
         return User(
@@ -47,7 +47,7 @@ class AuthService {
             refreshToken: authResponse.refreshToken,
             expiresIn: authResponse.expiresIn
         )
-        await TokenManager.shared.saveTokens(tokenResponse)
+        TokenManager.shared.saveTokens(tokenResponse)
 
         // 3. 返回用户信息
         return User(
@@ -61,13 +61,13 @@ class AuthService {
     }
 
     // MARK: - Logout
-    func logout() async {
-        await TokenManager.shared.clearTokens()
+    func logout() {
+        TokenManager.shared.clearTokens()
     }
 
     // MARK: - Get Current User
     func getCurrentUser() async throws -> User {
-        let response: APIResponse<User> = try await NetworkManager.shared.request(endpoint: .profile)
+        let response: APIResponse<User> = try await NetworkManager.shared.request(endpoint: .userInfo)
         guard let user = response.data else {
             throw APIError.serverError(response.code, response.message)
         }

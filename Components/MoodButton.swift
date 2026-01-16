@@ -22,7 +22,7 @@ struct MoodButton: View {
                     .font(AppFonts.caption())
                     .foregroundColor(isSelected ? AppColors.textPrimary : AppColors.textSecondary)
             }
-            .frame(width: 80, height: 90)
+            .frame(width: 95, height: 90)
             .background(
                 RoundedRectangle(cornerRadius: 16)
                     .fill(isSelected ? AppColors.moodColor(for: mood.rawValue).opacity(0.2) : Color.white)
@@ -31,9 +31,10 @@ struct MoodButton: View {
                 RoundedRectangle(cornerRadius: 16)
                     .stroke(isSelected ? AppColors.moodColor(for: mood.rawValue) : AppColors.divider, lineWidth: isSelected ? 2 : 1)
             )
-            .scaleEffect(isSelected ? 1.05 : 1.0)
+            .scaleEffect(isSelected ? 1.02 : 1.0)
         }
         .buttonStyle(PlainButtonStyle())
+        .animation(.spring(response: 0.3, dampingFraction: 0.6), value: isSelected)
     }
 }
 

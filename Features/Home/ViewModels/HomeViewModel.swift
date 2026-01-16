@@ -40,7 +40,6 @@ class HomeViewModel: ObservableObject {
 
     // MARK: - Private Properties
     private let moodService = MoodService.shared
-    private var autoSubmitTask: Task<Void, Never>?
 
     // MARK: - Methods
 
@@ -54,29 +53,20 @@ class HomeViewModel: ObservableObject {
     }
 
     func selectMood(_ mood: MoodType) {
-        // 取消之前的自动提交任务
-        autoSubmitTask?.cancel()
-
         // 触发震动反馈
         let impactFeedback = UIImpactFeedbackGenerator(style: .medium)
         impactFeedback.impactOccurred()
 
         withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
-            selectedMood = mood
-        }
-
-        // 3秒后自动提交
-        autoSubmitTask = Task {
-            try? await Task.sleep(nanoseconds: 3_000_000_000)
-            if !Task.isCancelled && selectedMood != nil {
-                await submitMood()
+            if selectedMood == mood {
+                selectedMood = nil
+            } else {
+                selectedMood = mood
             }
         }
     }
 
     func toggleTag(_ tag: String) {
-        // 取消自动提交
-        autoSubmitTask?.cancel()
 
         if selectedTags.contains(tag) {
             selectedTags.remove(tag)
@@ -87,9 +77,6 @@ class HomeViewModel: ObservableObject {
 
     func submitMood() async {
         guard let mood = selectedMood else { return }
-
-        // 取消自动提交
-        autoSubmitTask?.cancel()
 
         isLoading = true
 

@@ -15,7 +15,7 @@ class ReportService {
     // MARK: - Get Weekly Report List
     func getWeeklyReportList() async throws -> [WeeklyReport] {
         let response: APIResponse<[WeeklyReport]> = try await NetworkManager.shared.request(
-            endpoint: .weeklyReportList
+            endpoint: .reportList
         )
         return response.data ?? []
     }
@@ -23,7 +23,7 @@ class ReportService {
     // MARK: - Get Weekly Report Detail
     func getWeeklyReportDetail(id: Int) async throws -> WeeklyReport {
         let response: APIResponse<WeeklyReport> = try await NetworkManager.shared.request(
-            endpoint: .weeklyReportDetail(id)
+            endpoint: .reportDetail(id)
         )
         guard let report = response.data else {
             throw APIError.serverError(response.code, response.message)

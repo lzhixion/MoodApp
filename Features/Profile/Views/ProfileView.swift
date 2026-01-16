@@ -24,11 +24,16 @@ struct ProfileView: View {
 
                     // 退出登录
                     logoutButton
+
+                    // 底部占位空间，确保滚动时内容不被TabBar遮挡
+                    Spacer()
+                        .frame(height: 100)
                 }
                 .padding(AppSpacing.pageMargin)
             }
             .background(AppColors.background)
             .navigationTitle("我的")
+            .navigationBarTitleDisplayMode(.large)
             .task {
                 await viewModel.loadUser()
             }

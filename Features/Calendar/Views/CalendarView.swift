@@ -28,7 +28,9 @@ struct CalendarView: View {
                 // 图例
                 legendView
 
+                // 底部占位空间，确保内容不被TabBar遮挡
                 Spacer()
+                    .frame(height: 100)
             }
             .background(AppColors.background)
             .navigationBarHidden(true)
@@ -237,7 +239,7 @@ struct DayRecordCard: View {
     let record: MoodRecord
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text(record.formattedTime)
                     .font(AppFonts.caption())
@@ -254,16 +256,35 @@ struct DayRecordCard: View {
                 }
             }
 
+            // 标签使用FlowLayout自动换行
             if let tags = record.tags, !tags.isEmpty {
-                Text(tags.joined(separator: "、"))
-                    .font(AppFonts.caption())
-                    .foregroundColor(AppColors.textSecondary)
+                if #available(iOS 16.0, *) {
+                    FlowLayout(spacing: 8) {
+                        ForEach(tags, id: \.self) { tag in
+                            Text(tag)
+                                .font(AppFonts.caption())
+                                .foregroundColor(AppColors.textSecondary)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 4)
+                                .background(AppColors.divider.opacity(0.3))
+                                .cornerRadius(6)
+                        }
+                    }
+                } else {
+                    // iOS 15 fallback - 使用单行文本
+                    Text(tags.joined(separator: "、"))
+                        .font(AppFonts.caption())
+                        .foregroundColor(AppColors.textSecondary)
+                        .lineLimit(2)
+                }
             }
 
+            // 备注支持多行显示
             if let note = record.note, !note.isEmpty {
                 Text(note)
                     .font(AppFonts.body())
                     .foregroundColor(AppColors.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding()

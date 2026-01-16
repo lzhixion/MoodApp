@@ -22,11 +22,16 @@ struct StatsView: View {
 
                     // 本月心情
                     monthMoodCard
+
+                    // 底部占位空间，确保滚动时内容不被TabBar遮挡
+                    Spacer()
+                        .frame(height: 100)
                 }
                 .padding(AppSpacing.pageMargin)
             }
             .background(AppColors.background)
             .navigationTitle("心情统计")
+            .navigationBarTitleDisplayMode(.large)
             .task {
                 await viewModel.loadStats()
             }
