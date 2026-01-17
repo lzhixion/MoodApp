@@ -13,8 +13,8 @@ class MoodService {
     private init() {}
 
     // MARK: - Create Mood Record
-    func createRecord(mood: Int, tags: [String]?, note: String?) async throws -> MoodRecord {
-        let request = CreateMoodRequest(mood: mood, tags: tags, note: note)
+    func createRecord(mood: Int, tags: [String]?, note: String?, images: [String]? = nil) async throws -> MoodRecord {
+        let request = CreateMoodRequest(mood: mood, tags: tags, note: note, images: images)
         let response: APIResponse<MoodRecord> = try await NetworkManager.shared.request(
             endpoint: .createMood,
             body: request
@@ -23,6 +23,17 @@ class MoodService {
             throw APIError.serverError(response.code, response.message)
         }
         return record
+    }
+
+    // MARK: - Search Mood Records (with Pagination)
+    func searchRecords(request: SearchMoodRequest) async throws -> PageResult<MoodRecord> {
+        let response: APIResponse<PageResult<MoodRecord>> = try await NetworkManager.shared.request(
+            endpoint: .searchMood(request)
+        )
+        guard let pageResult = response.data else {
+            throw APIError.serverError(response.code, response.message)
+        }
+        return pageResult
     }
 
     // MARK: - Delete Mood Record

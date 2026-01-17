@@ -1,0 +1,232 @@
+//
+//  AdvancedStatsView.swift
+//  MoodApp
+//
+//  Created on 2026/1/17.
+//
+
+import SwiftUI
+import Charts
+
+@available(iOS 16.0, *)
+struct AdvancedStatsView: View {
+    @StateObject private var viewModel = AdvancedStatsViewModel()
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if viewModel.isLoading {
+                    ProgressView("加载中...")
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else if let error = viewModel.errorMessage {
+                    VStack(spacing: 16) {
+                        Image(systemName: "exclamationmark.triangle")
+                            .font(.largeTitle)
+                            .foregroundColor(.orange)
+
+                        Text(error)
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+
+                        Button("重试") {
+                            Task { await viewModel.loadData() }
+                        }
+                        .buttonStyle(.borderedProminent)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    AdvancedStatsContentView(viewModel: viewModel)
+                }
+            }
+            .background(AppColors.background)
+            .navigationTitle("高级统计")
+            .navigationBarTitleDisplayMode(.large)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button("完成") {
+                        dismiss()
+                    }
+                }
+            }
+            .task {
+                await viewModel.loadData()
+            }
+            .refreshable {
+                await viewModel.loadData()
+            }
+        }
+    }
+}
+
+// MARK: - Content View
+@available(iOS 16.0, *)
+struct AdvancedStatsContentView: View {
+    @ObservedObject var viewModel: AdvancedStatsViewModel
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 20) {
+                // 概览卡片
+                OverviewCard(viewModel: viewModel)
+
+                // 周期选择器
+                Picker("时间周期", selection: Binding(
+                    get: { viewModel.trendPeriod },
+                    set: { newValue in
+                        Task {
+                            await viewModel.changeTrendPeriod(newValue)
+                        }
+                    }
+                )) {
+                    Text("周").tag("week")
+                    Text("月").tag("month")
+                    Text("季").tag("quarter")
+                    Text("年").tag("year")
+                }
+                .pickerStyle(.segmented)
+                .padding(.horizontal)
+
+                // 趋势图
+                if let trend = viewModel.trendData {
+                    TrendChartView(
+                        dataPoints: trend.dataPoints,
+                        period: viewModel.trendPeriod
+                    )
+                    .padding(.horizontal)
+                }
+
+                // 心情分布
+                if !viewModel.moodDistribution.isEmpty {
+                    MoodDistributionPieChart(
+                        distribution: viewModel.moodDistribution
+                    )
+                    .padding(.horizontal)
+                }
+
+                // 时段分析
+                if let timeSlot = viewModel.timeSlotStats {
+                    TimeSlotStatsView(timeSlotStats: timeSlot)
+                        .padding(.horizontal)
+                }
+
+                // 标签统计
+                if !viewModel.tagStats.isEmpty {
+                    TagStatsBarChart(tagStats: viewModel.tagStats)
+                        .padding(.horizontal)
+                }
+
+                // 热力图
+                if !viewModel.heatmapCells.isEmpty {
+                    HeatmapCalendarView(
+                        cells: viewModel.heatmapCells,
+                        year: viewModel.heatmapYear
+                    )
+                    .padding(.horizontal)
+                }
+
+                // 底部占位空间
+                Spacer()
+                    .frame(height: 100)
+            }
+            .padding(.vertical)
+        }
+    }
+}
+
+// MARK: - Overview Card
+struct OverviewCard: View {
+    @ObservedObject var viewModel: AdvancedStatsViewModel
+
+    var body: some View {
+        VStack(spacing: 12) {
+            HStack {
+                StatItem(
+                    title: "趋势",
+                    value: viewModel.trendDescription,
+                    icon: "chart.line.uptrend.xyaxis",
+                    color: .blue
+                )
+
+                Divider()
+                    .frame(height: 60)
+
+                StatItem(
+                    title: "波动",
+                    value: viewModel.volatilityDescription,
+                    icon: "waveform",
+                    color: .purple
+                )
+            }
+
+            Divider()
+
+            HStack {
+                StatItem(
+                    title: "最佳时段",
+                    value: timeSlotName(viewModel.bestTimeSlot),
+                    icon: "clock.fill",
+                    color: .orange
+                )
+
+                Divider()
+                    .frame(height: 60)
+
+                StatItem(
+                    title: "记录",
+                    value: viewModel.coverageDescription,
+                    icon: "calendar",
+                    color: .green
+                )
+            }
+        }
+        .padding()
+        .background(Color.white)
+        .cornerRadius(16)
+        .shadow(color: Color.black.opacity(0.05), radius: 10, x: 0, y: 5)
+        .padding(.horizontal)
+    }
+
+    private func timeSlotName(_ slot: String) -> String {
+        switch slot {
+        case "morning": return "早晨"
+        case "afternoon": return "下午"
+        case "evening": return "傍晚"
+        case "night": return "夜晚"
+        default: return "未知"
+        }
+    }
+}
+
+// MARK: - Stat Item
+struct StatItem: View {
+    let title: String
+    let value: String
+    let icon: String
+    let color: Color
+
+    var body: some View {
+        VStack(spacing: 8) {
+            Image(systemName: icon)
+                .font(.title3)
+                .foregroundColor(color)
+
+            Text(title)
+                .font(.caption)
+                .foregroundColor(.secondary)
+
+            Text(value)
+                .font(.caption)
+                .fontWeight(.medium)
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+        }
+        .frame(maxWidth: .infinity)
+    }
+}
+
+// MARK: - Preview
+@available(iOS 16.0, *)
+#Preview {
+    AdvancedStatsView()
+}

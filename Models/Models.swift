@@ -27,6 +27,7 @@ struct MoodRecord: Codable, Identifiable {
     let mood: Int
     let tags: [String]?
     let note: String?
+    let images: [String]?  // 图片URL列表
     let recordDate: String
     let recordTime: String
     var consecutiveDays: Int?
@@ -41,6 +42,15 @@ struct MoodRecord: Codable, Identifiable {
             return String(recordTime.prefix(5))
         }
         return recordTime
+    }
+
+    var hasImages: Bool {
+        guard let images = images else { return false }
+        return !images.isEmpty
+    }
+
+    var imageCount: Int {
+        images?.count ?? 0
     }
 }
 
@@ -220,9 +230,313 @@ struct CreateMoodRequest: Codable {
     let mood: Int
     let tags: [String]?
     let note: String?
+    let images: [String]?  // 图片URL列表
 }
 
 struct UpdateProfileRequest: Codable {
     let nickname: String?
     let avatar: String?
+}
+
+// MARK: - Pagination Models
+
+// 分页结果
+struct PageResult<T: Codable>: Codable {
+    let records: [T]
+    let total: Int
+    let page: Int
+    let pageSize: Int
+    let totalPages: Int
+    let hasNext: Bool
+    let hasPrevious: Bool
+
+    var isEmpty: Bool {
+        records.isEmpty
+    }
+}
+
+// 搜索心情记录请求
+struct SearchMoodRequest: Codable {
+    let page: Int
+    let pageSize: Int
+    let startDate: String?
+    let endDate: String?
+    let mood: Int?
+    let tags: [String]?
+
+    init(page: Int = 1, pageSize: Int = 20, startDate: String? = nil, endDate: String? = nil, mood: Int? = nil, tags: [String]? = nil) {
+        self.page = page
+        self.pageSize = pageSize
+        self.startDate = startDate
+        self.endDate = endDate
+        self.mood = mood
+        self.tags = tags
+    }
+}
+
+// MARK: - Advanced Statistics Models
+
+// 趋势分析数据点
+struct TrendDataPoint: Codable, Identifiable {
+    var id: String { date }
+    let date: String
+    let value: Double?  // 改为可选类型，处理后端返回null的情况
+    let count: Int
+    let label: String
+
+    // 提供默认值0.0用于显示
+    var displayValue: Double {
+        value ?? 0.0
+    }
+}
+
+// 趋势分析响应
+struct TrendAnalysisResponse: Codable {
+    let dataPoints: [TrendDataPoint]
+    let trend: String  // up/down/stable
+    let changeRate: Double
+    let average: Double
+    let max: Double
+    let min: Double
+    let predictedValue: Double?
+
+    var trendIcon: String {
+        switch trend {
+        case "up": return "↑"
+        case "down": return "↓"
+        default: return "→"
+        }
+    }
+
+    var trendDescription: String {
+        switch trend {
+        case "up": return "上升"
+        case "down": return "下降"
+        default: return "稳定"
+        }
+    }
+}
+
+// 时段数据
+struct TimeSlotData: Codable {
+    let avgMood: Double
+    let count: Int
+    let mostFrequentMood: String
+}
+
+// 时段统计
+struct TimeSlotStats: Codable {
+    let morning: TimeSlotData
+    let afternoon: TimeSlotData
+    let evening: TimeSlotData
+    let night: TimeSlotData
+
+    var chartData: [(slot: String, avg: Double, count: Int)] {
+        [
+            ("早晨", morning.avgMood, morning.count),
+            ("下午", afternoon.avgMood, afternoon.count),
+            ("傍晚", evening.avgMood, evening.count),
+            ("夜晚", night.avgMood, night.count)
+        ]
+    }
+}
+
+// 工作日vs周末统计
+struct WorkdayWeekendStats: Codable {
+    let workdayAvg: Double
+    let weekendAvg: Double
+    let difference: Double
+    let betterPeriod: String  // workday/weekend
+
+    var betterPeriodText: String {
+        betterPeriod == "workday" ? "工作日" : "周末"
+    }
+}
+
+// 标签统计
+struct TagStats: Codable, Identifiable {
+    var id: String { tag }
+    let tag: String
+    let count: Int
+    let avgMood: Double
+    let percentage: Double
+}
+
+// 异常日期数据
+struct AnomalyDate: Codable, Identifiable {
+    var id: String { date }
+    let date: String
+    let mood: Int
+    let previousMood: Int
+    let change: Int
+    let reason: String
+}
+
+// 高级统计响应
+struct AdvancedStatsResponse: Codable {
+    let timeSlotStats: TimeSlotStats
+    let workdayWeekendStats: WorkdayWeekendStats
+    let tagStats: [TagStats]
+    let moodDistribution: [String: Int]
+    let volatilityIndex: Double
+    let bestTimeSlot: String
+    let topTags: [String]
+    let anomalyDates: [AnomalyDate]
+
+    var bestTimeSlotText: String {
+        switch bestTimeSlot {
+        case "morning": return "早晨"
+        case "afternoon": return "下午"
+        case "evening": return "傍晚"
+        case "night": return "夜晚"
+        default: return "未知"
+        }
+    }
+
+    var volatilityDescription: String {
+        if volatilityIndex < 20 {
+            return "非常稳定"
+        } else if volatilityIndex < 40 {
+            return "比较稳定"
+        } else if volatilityIndex < 60 {
+            return "有些波动"
+        } else if volatilityIndex < 80 {
+            return "波动较大"
+        } else {
+            return "起伏很大"
+        }
+    }
+}
+
+// 热力图单元格
+struct HeatmapCell: Codable, Identifiable {
+    var id: String { date }
+    let date: String
+    let value: Double?
+    let count: Int
+    let level: Int  // 0-4
+    let color: String  // hex color
+
+    var tooltip: String {
+        if let value = value {
+            return "\(date): \(String(format: "%.1f", value)) (\(count)条)"
+        } else {
+            return "\(date): 无记录"
+        }
+    }
+}
+
+// 热力图统计
+struct HeatmapStats: Codable {
+    let totalDays: Int
+    let recordedDays: Int
+    let coverageRate: Double
+    let maxStreak: Int
+    let currentStreak: Int
+    let avgMood: Double
+    let bestMonth: String
+    let worstMonth: String
+
+    var coverageDescription: String {
+        "\(recordedDays)/\(totalDays)天 (\(String(format: "%.1f", coverageRate))%)"
+    }
+}
+
+// 热力图响应
+struct HeatmapDataResponse: Codable {
+    let year: Int
+    let startDate: String
+    let endDate: String
+    let cells: [HeatmapCell]
+    let stats: HeatmapStats
+}
+
+// 对比统计响应
+struct CompareStatsResponse: Codable {
+    let current: AdvancedStatsResponse
+    let previous: AdvancedStatsResponse
+    let compareType: String  // week/month
+}
+
+// MARK: - Ranking Models
+
+// 排行榜类型
+enum RankingTypeEnum: String, CaseIterable {
+    case consecutive = "consecutive"
+    case total = "total"
+    case weekly = "weekly"
+
+    var title: String {
+        switch self {
+        case .consecutive: return "连续打卡榜"
+        case .total: return "累计记录榜"
+        case .weekly: return "本周活跃榜"
+        }
+    }
+
+    var description: String {
+        switch self {
+        case .consecutive: return "谁能坚持得最久？"
+        case .total: return "看看谁记录的天数最多"
+        case .weekly: return "本周谁最积极？"
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .consecutive: return "flame.fill"
+        case .total: return "chart.bar.fill"
+        case .weekly: return "star.fill"
+        }
+    }
+}
+
+// 排行榜用户项
+struct RankingUserItem: Codable, Identifiable {
+    var id: Int { userId }
+    let rank: Int?
+    let userId: Int
+    let nickname: String?
+    let avatar: String?
+    let consecutiveDays: Int?
+    let totalDays: Int?
+    let totalRecords: Int?
+    let weekAvgMood: Double?
+    let monthAvgMood: Double?
+    let isCurrentUser: Bool?
+    let rankChange: Int?
+    let achievementLevel: Int?
+    let achievementTitle: String?
+
+    var displayName: String {
+        nickname ?? "用户\(userId)"
+    }
+
+    var achievementIcon: String {
+        guard let level = achievementLevel else { return "🌱" }
+        switch level {
+        case 9: return "🏆"
+        case 8: return "👑"
+        case 7: return "💎"
+        case 6: return "⭐️"
+        case 5: return "🌟"
+        case 4: return "✨"
+        case 3: return "🔥"
+        case 2: return "💪"
+        case 1: return "🌱"
+        default: return "🌱"
+        }
+    }
+}
+
+// 排行榜响应
+struct RankingResponse: Codable {
+    let rankingType: String
+    let title: String
+    let description: String
+    let rankings: [RankingUserItem]
+    let currentUserRanking: RankingUserItem?
+    let totalParticipants: Int
+    let updateTime: String
+    let inRanking: Bool
 }

@@ -13,42 +13,40 @@ struct ProfileView: View {
     @State private var showLogoutAlert = false
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(spacing: 20) {
-                    // 用户信息
-                    userInfoSection
+        ScrollView {
+            VStack(spacing: 20) {
+                // 用户信息
+                userInfoSection
 
-                    // 设置列表
-                    settingsSection
+                // 设置列表
+                settingsSection
 
-                    // 退出登录
-                    logoutButton
+                // 退出登录
+                logoutButton
 
-                    // 底部占位空间，确保滚动时内容不被TabBar遮挡
-                    Spacer()
-                        .frame(height: 100)
-                }
-                .padding(AppSpacing.pageMargin)
+                // 底部占位空间，确保滚动时内容不被TabBar遮挡
+                Spacer()
+                    .frame(height: 100)
             }
-            .background(AppColors.background)
-            .navigationTitle("我的")
-            .navigationBarTitleDisplayMode(.large)
-            .task {
-                await viewModel.loadUser()
-            }
-            .alert("确认退出", isPresented: $showLogoutAlert) {
-                Button("取消", role: .cancel) {}
-                Button("退出", role: .destructive) {
-                    Task {
-                        await viewModel.logout {
-                            appState.logout()
-                        }
+            .padding(AppSpacing.pageMargin)
+        }
+        .background(AppColors.background)
+        .navigationTitle("我的")
+        .navigationBarTitleDisplayMode(.large)
+        .task {
+            await viewModel.loadUser()
+        }
+        .alert("确认退出", isPresented: $showLogoutAlert) {
+            Button("取消", role: .cancel) {}
+            Button("退出", role: .destructive) {
+                Task {
+                    await viewModel.logout {
+                        appState.logout()
                     }
                 }
-            } message: {
-                Text("确定要退出登录吗？")
             }
+        } message: {
+            Text("确定要退出登录吗？")
         }
     }
 
@@ -82,6 +80,28 @@ struct ProfileView: View {
     // MARK: - Settings Section
     private var settingsSection: some View {
         VStack(spacing: 0) {
+            // 成就系统
+            NavigationLink(destination: AchievementView()) {
+                SettingRow(
+                    icon: "🏆",
+                    title: "成就系统",
+                    showArrow: true
+                )
+            }
+
+            Divider().padding(.leading, 50)
+
+            // 排行榜
+            NavigationLink(destination: RankingView()) {
+                SettingRow(
+                    icon: "📊",
+                    title: "排行榜",
+                    showArrow: true
+                )
+            }
+
+            Divider().padding(.leading, 50)
+
             // 提醒设置
             NavigationLink(destination: ReminderSettingsView(viewModel: viewModel)) {
                 SettingRow(

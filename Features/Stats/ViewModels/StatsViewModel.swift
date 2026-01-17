@@ -61,4 +61,9 @@ class StatsViewModel: ObservableObject {
         let counts = MoodType.allCases.map { stats.count(for: $0) }
         return max(counts.max() ?? 1, 1)
     }
+
+    func totalCount(stats: MoodStats?) -> Int {
+        guard let stats = stats else { return 0 }
+        return MoodType.allCases.reduce(0) { $0 + stats.count(for: $1) }
+    }
 }

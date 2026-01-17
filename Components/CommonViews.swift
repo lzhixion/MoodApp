@@ -34,29 +34,58 @@ struct EmptyStateView: View {
     var buttonTitle: String?
     var buttonAction: (() -> Void)?
 
+    @State private var isAnimating = false
+
     var body: some View {
-        VStack(spacing: 20) {
+        VStack(spacing: 24) {
+            // 动画图标
             Text(icon)
-                .font(.system(size: 60))
+                .font(.system(size: 80))
+                .scaleEffect(isAnimating ? 1.0 : 0.8)
+                .opacity(isAnimating ? 1.0 : 0.6)
+                .animation(
+                    Animation.easeInOut(duration: 1.5)
+                        .repeatForever(autoreverses: true),
+                    value: isAnimating
+                )
+                .onAppear {
+                    isAnimating = true
+                }
 
-            Text(title)
-                .font(AppFonts.title())
-                .foregroundColor(AppColors.textPrimary)
+            VStack(spacing: 12) {
+                Text(title)
+                    .font(AppFonts.title())
+                    .fontWeight(.semibold)
+                    .foregroundColor(AppColors.textPrimary)
 
-            Text(message)
-                .font(AppFonts.body())
-                .foregroundColor(AppColors.textSecondary)
-                .multilineTextAlignment(.center)
+                Text(message)
+                    .font(AppFonts.body())
+                    .foregroundColor(AppColors.textSecondary)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(3)
+            }
+            .padding(.horizontal)
 
             if let buttonTitle = buttonTitle, let action = buttonAction {
                 Button(action: action) {
-                    Text(buttonTitle)
-                        .font(AppFonts.body())
-                        .foregroundColor(.white)
-                        .padding(.horizontal, 24)
-                        .padding(.vertical, 12)
-                        .background(AppColors.primary)
-                        .cornerRadius(10)
+                    HStack(spacing: 8) {
+                        Image(systemName: "plus.circle.fill")
+                        Text(buttonTitle)
+                    }
+                    .font(AppFonts.body())
+                    .fontWeight(.medium)
+                    .foregroundColor(.white)
+                    .padding(.horizontal, 28)
+                    .padding(.vertical, 14)
+                    .background(
+                        LinearGradient(
+                            colors: [AppColors.primary, AppColors.primary.opacity(0.8)],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                    )
+                    .cornerRadius(12)
+                    .shadow(color: AppColors.primary.opacity(0.3), radius: 8, x: 0, y: 4)
                 }
                 .padding(.top, 8)
             }
@@ -101,8 +130,8 @@ struct ErrorView: View {
     }
 }
 
-// MARK: - Toast View
-struct ToastView: View {
+// MARK: - Simple Toast View (Legacy)
+struct SimpleToastView: View {
     let message: String
     let isSuccess: Bool
 
@@ -141,11 +170,4 @@ struct ToastView: View {
 
 #Preview("Error") {
     ErrorView(message: "网络连接失败") {}
-}
-
-#Preview("Toast") {
-    VStack {
-        ToastView(message: "记录成功", isSuccess: true)
-        ToastView(message: "记录失败", isSuccess: false)
-    }
 }

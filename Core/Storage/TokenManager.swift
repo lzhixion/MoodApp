@@ -92,8 +92,11 @@ final class TokenManager: @unchecked Sendable {
 
             // 获取refreshToken
             guard let refreshToken = keychain.get(Keys.refreshToken) else {
-                finishRefresh(with: .failure(APIError.unauthorized))
-                continuation.resume(throwing: APIError.unauthorized)
+                let error = APIError.unauthorized
+                finishRefresh(with: .failure(error))
+                // 发送Token失效通知
+                NotificationCenter.default.post(name: .tokenExpired, object: nil)
+                continuation.resume(throwing: error)
                 return
             }
 
@@ -114,6 +117,8 @@ final class TokenManager: @unchecked Sendable {
                 } catch {
                     self.clearTokens()
                     self.finishRefresh(with: .failure(error))
+                    // 发送Token失效通知
+                    NotificationCenter.default.post(name: .tokenExpired, object: nil)
                     continuation.resume(throwing: error)
                 }
             }

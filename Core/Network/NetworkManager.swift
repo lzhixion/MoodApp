@@ -60,16 +60,29 @@ enum APIEndpoint {
 
     // Mood
     case createMood
+    case updateMood(Int)
     case deleteMood(Int)
+    case moodDetail(Int)
+    case searchMood(SearchMoodRequest)
+    case uploadImage
     case calendar(year: Int, month: Int)
     case dayDetail(date: String)
 
     // Stats
     case statsSummary
+    case advancedTrend(period: String)
+    case advancedDetailed(startDate: String?, endDate: String?)
+    case advancedHeatmap(year: Int)
+    case advancedCompare(compareType: String)
 
     // Report
     case reportList
     case reportDetail(Int)
+
+    // Ranking
+    case ranking(type: String, page: Int, pageSize: Int)
+    case myRank(type: String)
+    case clearRankingCache
 
     // Base
     case tags
@@ -88,18 +101,64 @@ enum APIEndpoint {
             return "/api/user/info"
         case .createMood:
             return "/api/mood"
+        case .updateMood(let id):
+            return "/api/mood/\(id)"
         case .deleteMood(let id):
             return "/api/mood/\(id)"
+        case .moodDetail(let id):
+            return "/api/mood/\(id)"
+        case .searchMood(let request):
+            var path = "/api/mood/search?page=\(request.page)&pageSize=\(request.pageSize)"
+            if let startDate = request.startDate {
+                path += "&startDate=\(startDate)"
+            }
+            if let endDate = request.endDate {
+                path += "&endDate=\(endDate)"
+            }
+            if let mood = request.mood {
+                path += "&mood=\(mood)"
+            }
+            if let tags = request.tags, !tags.isEmpty {
+                path += "&tags=\(tags.joined(separator: ","))"
+            }
+            return path
+        case .uploadImage:
+            return "/api/mood/upload"
         case .calendar(let year, let month):
             return "/api/mood/calendar?year=\(year)&month=\(month)"
         case .dayDetail(let date):
             return "/api/mood/day?date=\(date)"
         case .statsSummary:
             return "/api/stats/summary"
+        case .advancedTrend(let period):
+            return "/api/stats/advanced/trend?period=\(period)"
+        case .advancedDetailed(let startDate, let endDate):
+            var path = "/api/stats/advanced/detailed"
+            var params: [String] = []
+            if let start = startDate {
+                params.append("startDate=\(start)")
+            }
+            if let end = endDate {
+                params.append("endDate=\(end)")
+            }
+            if !params.isEmpty {
+                path += "?" + params.joined(separator: "&")
+            }
+            return path
+        case .advancedHeatmap(let year):
+            return "/api/stats/advanced/heatmap?year=\(year)"
+        case .advancedCompare(let compareType):
+            return "/api/stats/advanced/compare?compareType=\(compareType)"
         case .reportList:
             return "/api/report/list"
         case .reportDetail(let id):
             return "/api/report/\(id)"
+        case .ranking(let type, let page, let pageSize):
+            return "/api/ranking?type=\(type)&page=\(page)&pageSize=\(pageSize)"
+        case .myRank(let type):
+            return "/api/ranking/my-rank?type=\(type)"
+        case .clearRankingCache:
+            return "/api/ranking/clear-cache"
         case .tags:
             return "/api/tag/list"
         }
@@ -116,9 +175,9 @@ enum APIEndpoint {
 
     var method: HTTPMethod {
         switch self {
-        case .login, .register, .refreshToken, .createMood:
+        case .login, .register, .refreshToken, .createMood, .uploadImage, .clearRankingCache:
             return .post
-        case .updateUserInfo:
+        case .updateUserInfo, .updateMood:
             return .put
         case .deleteMood, .logout:
             return .delete
@@ -252,5 +311,30 @@ actor NetworkManager {
             throw APIError.tokenExpired
         }
         return authData
+    }
+
+    // MARK: - Ranking
+    func getRanking(type: String, page: Int = 1, pageSize: Int = 50) async throws -> RankingResponse {
+        let response: APIResponse<RankingResponse> = try await self.request(
+            endpoint: .ranking(type: type, page: page, pageSize: pageSize)
+        )
+        guard let rankingData = response.data else {
+            throw APIError.serverError(response.code, response.message)
+        }
+        return rankingData
+    }
+
+    func getMyRank(type: String) async throws -> RankingResponse {
+        let response: APIResponse<RankingResponse> = try await self.request(
+            endpoint: .myRank(type: type)
+        )
+        guard let rankingData = response.data else {
+            throw APIError.serverError(response.code, response.message)
+        }
+        return rankingData
+    }
+
+    func clearRankingCache() async throws {
+        let _: APIResponse<String?> = try await self.request(endpoint: .clearRankingCache)
     }
 }

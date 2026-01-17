@@ -69,6 +69,28 @@ class CalendarViewModel: ObservableObject {
         return days
     }
 
+    // 过去7天的情绪数据（用于趋势线）
+    var recentSevenDays: [CalendarDay] {
+        let calendar = Calendar.current
+        var days: [CalendarDay] = []
+
+        // 获取过去7天的日期
+        for i in (0..<7).reversed() {
+            if let date = calendar.date(byAdding: .day, value: -i, to: Date()) {
+                let dateString = date.yearMonthDay
+                // 查找是否有对应的日历数据
+                if let calendarDay = calendarDays.first(where: { $0.date == dateString }) {
+                    days.append(calendarDay)
+                } else {
+                    // 没有数据时创建空记录
+                    days.append(CalendarDay(date: dateString, avgMood: nil, recordCount: 0, mainMood: nil))
+                }
+            }
+        }
+
+        return days
+    }
+
     // MARK: - Private Properties
     private let moodService = MoodService.shared
 

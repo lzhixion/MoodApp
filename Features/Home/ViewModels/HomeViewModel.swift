@@ -7,6 +7,7 @@
 
 import Foundation
 import SwiftUI
+import UIKit
 import Combine
 
 @MainActor
@@ -15,6 +16,7 @@ class HomeViewModel: ObservableObject {
     @Published var selectedMood: MoodType?
     @Published var selectedTags: Set<String> = []
     @Published var note: String = ""
+    @Published var selectedImages: [UIImage] = []  // 新增：选中的图片
     @Published var tags: [Tag] = []
     @Published var isLoading: Bool = false
     @Published var showSuccess: Bool = false
@@ -38,8 +40,13 @@ class HomeViewModel: ObservableObject {
         "\(note.count)/30"
     }
 
+    var hasAnyInput: Bool {
+        selectedMood != nil || !selectedTags.isEmpty || !note.isEmpty || !selectedImages.isEmpty
+    }
+
     // MARK: - Private Properties
     private let moodService = MoodService.shared
+    private let imageUploadService = ImageUploadService.shared  // 新增：图片上传服务
 
     // MARK: - Methods
 
@@ -80,27 +87,50 @@ class HomeViewModel: ObservableObject {
 
         isLoading = true
 
+        // 触发触觉反馈
+        let notificationFeedback = UINotificationFeedbackGenerator()
+        notificationFeedback.prepare()
+
         do {
             let tagsArray = selectedTags.isEmpty ? nil : Array(selectedTags)
             let noteText = note.isEmpty ? nil : note
 
+            // 上传图片（如果有）
+            var imageUrls: [String]? = nil
+            if !selectedImages.isEmpty {
+                print("📸 [HomeViewModel] Uploading \(selectedImages.count) images...")
+                imageUrls = try await imageUploadService.uploadImages(selectedImages)
+                print("✅ [HomeViewModel] Images uploaded successfully: \(imageUrls?.count ?? 0) URLs")
+            }
+
             let record = try await moodService.createRecord(
                 mood: mood.rawValue,
                 tags: tagsArray,
-                note: noteText
+                note: noteText,
+                images: imageUrls
             )
 
             consecutiveDays = record.consecutiveDays ?? 1
+
+            // 成功反馈
+            notificationFeedback.notificationOccurred(.success)
+            ToastManager.shared.success("记录成功")
+
             showSuccess = true
 
-            // 重置表单
+            // 延迟重置表单，让用户看到反馈
+            try? await Task.sleep(nanoseconds: 500_000_000)
             resetForm()
 
         } catch let error as APIError {
             errorMessage = error.localizedDescription
+            notificationFeedback.notificationOccurred(.error)
+            ToastManager.shared.error(errorMessage ?? "记录失败")
             showError = true
         } catch {
             errorMessage = "记录失败，请重试"
+            notificationFeedback.notificationOccurred(.error)
+            ToastManager.shared.error(errorMessage ?? "记录失败")
             showError = true
         }
 
@@ -111,6 +141,15 @@ class HomeViewModel: ObservableObject {
         selectedMood = nil
         selectedTags.removeAll()
         note = ""
+        selectedImages.removeAll()  // 清空图片
+    }
+
+    func clearAll() {
+        // 触发震动反馈
+        let impactFeedback = UIImpactFeedbackGenerator(style: .light)
+        impactFeedback.impactOccurred()
+
+        resetForm()
     }
 
     // MARK: - Default Tags
