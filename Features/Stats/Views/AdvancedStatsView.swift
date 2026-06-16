@@ -68,7 +68,7 @@ struct AdvancedStatsContentView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 20) {
+            VStack(spacing: AppSpacing.xl) {
                 // 概览卡片
                 OverviewCard(viewModel: viewModel)
 
@@ -178,13 +178,13 @@ struct OverviewCard: View {
     @ObservedObject var viewModel: AdvancedStatsViewModel
 
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: AppSpacing.md) {
             HStack {
                 StatItem(
                     title: "趋势",
                     value: viewModel.trendDescription,
                     icon: "chart.line.uptrend.xyaxis",
-                    color: .blue
+                    color: AppColors.info
                 )
 
                 Divider()
@@ -194,7 +194,7 @@ struct OverviewCard: View {
                     title: "波动",
                     value: viewModel.volatilityDescription,
                     icon: "waveform",
-                    color: .purple
+                    color: AppColors.accentPurple
                 )
             }
 
@@ -205,7 +205,7 @@ struct OverviewCard: View {
                     title: "最佳时段",
                     value: timeSlotName(viewModel.bestTimeSlot),
                     icon: "clock.fill",
-                    color: .orange
+                    color: AppColors.primaryLight
                 )
 
                 Divider()
@@ -215,15 +215,13 @@ struct OverviewCard: View {
                     title: "记录",
                     value: viewModel.coverageDescription,
                     icon: "calendar",
-                    color: .green
+                    color: AppColors.moodCalmDeep
                 )
             }
         }
-        .padding()
-        .background(Color.white)
-        .cornerRadius(16)
-        .shadow(color: Color.black.opacity(0.05), radius: 10, x: 0, y: 5)
-        .padding(.horizontal)
+        .padding(AppSpacing.cardInnerPadding)
+        .warmCard(cornerRadius: AppRadius.lg)
+        .padding(.horizontal, AppSpacing.pageMargin)
     }
 
     private func timeSlotName(_ slot: String) -> String {
@@ -245,18 +243,19 @@ struct StatItem: View {
     let color: Color
 
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: AppSpacing.sm) {
             Image(systemName: icon)
-                .font(.title3)
+                .font(.system(size: 22, weight: .medium))
                 .foregroundColor(color)
 
             Text(title)
-                .font(.caption)
-                .foregroundColor(.secondary)
+                .font(AppFonts.small())
+                .foregroundColor(AppColors.textSecondary)
 
             Text(value)
-                .font(.caption)
+                .font(AppFonts.caption())
                 .fontWeight(.medium)
+                .foregroundColor(AppColors.textPrimary)
                 .multilineTextAlignment(.center)
                 .lineLimit(2)
         }

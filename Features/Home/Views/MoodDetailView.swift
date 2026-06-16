@@ -72,7 +72,7 @@ struct MoodDetailView: View {
                         } label: {
                             Image(systemName: "pencil")
                                 .font(.system(size: 18))
-                                .foregroundColor(Color(hex: "#FF7F50"))
+                                .foregroundColor(AppColors.primary)
                         }
 
                         Button {
@@ -278,7 +278,7 @@ struct MoodDetailView: View {
             HStack(spacing: 6) {
                 Image(systemName: "calendar")
                     .font(.system(size: 14))
-                    .foregroundColor(Color(hex: "#FF7F50"))
+                    .foregroundColor(AppColors.primary)
 
                 Text(formatChineseDate(viewModel.record.recordDate))
                     .font(.system(size: 14))
@@ -290,7 +290,7 @@ struct MoodDetailView: View {
 
                 Image(systemName: "clock")
                     .font(.system(size: 14))
-                    .foregroundColor(Color(hex: "#FF7F50"))
+                    .foregroundColor(AppColors.primary)
 
                 Text(viewModel.record.formattedTime)
                     .font(.system(size: 14))

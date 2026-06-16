@@ -64,10 +64,10 @@ enum ToastType {
 
     var color: Color {
         switch self {
-        case .success: return .green
-        case .error: return .red
-        case .warning: return .orange
-        case .info: return .blue
+        case .success: return AppColors.success
+        case .error: return AppColors.error
+        case .warning: return AppColors.warning
+        case .info: return AppColors.info
         }
     }
 }
@@ -90,14 +90,16 @@ struct ToastView: View {
 
             Spacer()
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
+        .padding(.horizontal, AppSpacing.lg)
+        .padding(.vertical, 14)
         .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(toast.type.color)
-                .shadow(color: Color.black.opacity(0.2), radius: 10, x: 0, y: 5)
+            RoundedRectangle(cornerRadius: AppRadius.md)
+                .fill(toast.type.color.opacity(0.92))
+                .background(.ultraThinMaterial)
+                .clipShape(RoundedRectangle(cornerRadius: AppRadius.md))
+                .shadow(color: toast.type.color.opacity(0.3), radius: 12, x: 0, y: 6)
         )
-        .padding(.horizontal, 20)
+        .padding(.horizontal, AppSpacing.xl)
         .transition(.move(edge: .top).combined(with: .opacity))
         .onAppear {
             DispatchQueue.main.asyncAfter(deadline: .now() + toast.duration) {

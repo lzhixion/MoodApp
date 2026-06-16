@@ -11,6 +11,7 @@ struct ReportDetailView: View {
     let reportId: Int
     @StateObject private var viewModel = ReportViewModel()
     @State private var aiReport: AIReport?
+    @State private var isGeneratingAI: Bool = false
 
     var body: some View {
         Group {
@@ -105,6 +106,8 @@ struct ReportDetailView: View {
                                 .padding()
                         }
                     }
+                } else if isGeneratingAI {
+                    aiLoadingSection
                 }
 
                 overviewCard(report)
@@ -145,11 +148,13 @@ struct ReportDetailView: View {
             .padding(AppSpacing.pageMargin)
         }
         .task {
+            isGeneratingAI = true
             aiReport = await AiService.shared.generateReport(
                 type: "weekly",
                 startDate: report.weekStart,
                 endDate: report.weekEnd
             )
+            isGeneratingAI = false
         }
         .background(
             LinearGradient(
@@ -170,6 +175,83 @@ struct ReportDetailView: View {
                 .font(AppFonts.caption())
                 .foregroundColor(AppColors.textSecondary)
         }
+    }
+
+    // MARK: - AI Loading Section
+    private var aiLoadingSection: some View {
+        VStack(spacing: AppSpacing.xl) {
+            Spacer().frame(height: 8)
+
+            // 动画指示器
+            VStack(spacing: AppSpacing.lg) {
+                ZStack {
+                    Circle()
+                        .stroke(AppColors.accentPurple.opacity(0.12), lineWidth: 3)
+                        .frame(width: 48, height: 48)
+
+                    Circle()
+                        .trim(from: 0, to: 0.75)
+                        .stroke(
+                            LinearGradient(
+                                colors: [AppColors.accentPurple, AppColors.primaryLight],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ),
+                            style: StrokeStyle(lineWidth: 3, lineCap: .round)
+                        )
+                        .frame(width: 48, height: 48)
+                        .rotationEffect(.degrees(isGeneratingAI ? 360 : 0))
+                        .animation(
+                            .linear(duration: 1.5).repeatForever(autoreverses: false),
+                            value: isGeneratingAI
+                        )
+                }
+
+                VStack(spacing: 6) {
+                    Text("AI 正在分析你的心情")
+                        .font(.system(size: 16, weight: .medium, design: .rounded))
+                        .foregroundColor(AppColors.textPrimary)
+
+                    Text("正在生成本周洞察、总结与鼓励…")
+                        .font(.system(size: 13, weight: .regular, design: .rounded))
+                        .foregroundColor(AppColors.textLight)
+                }
+            }
+            .padding(.vertical, AppSpacing.xxxl)
+            .frame(maxWidth: .infinity)
+            .background(
+                RoundedRectangle(cornerRadius: AppRadius.lg)
+                    .fill(AppColors.accentPurple.opacity(0.03))
+            )
+
+            // 骨架占位卡片
+            skeletonCard
+            skeletonCard
+        }
+    }
+
+    private var skeletonCard: some View {
+        VStack(alignment: .leading, spacing: AppSpacing.md) {
+            RoundedRectangle(cornerRadius: 4)
+                .fill(AppColors.textLight.opacity(0.12))
+                .frame(width: 120, height: 14)
+
+            RoundedRectangle(cornerRadius: 4)
+                .fill(AppColors.textLight.opacity(0.08))
+                .frame(height: 12)
+
+            RoundedRectangle(cornerRadius: 4)
+                .fill(AppColors.textLight.opacity(0.08))
+                .frame(height: 12)
+
+            RoundedRectangle(cornerRadius: 4)
+                .fill(AppColors.textLight.opacity(0.08))
+                .frame(width: 200, height: 12)
+        }
+        .padding(AppSpacing.cardInnerPadding)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color(.systemBackground))
+        .clipShape(RoundedRectangle(cornerRadius: AppRadius.lg))
     }
 
     // MARK: - Overview Card

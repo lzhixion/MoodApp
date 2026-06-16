@@ -126,9 +126,6 @@ struct MainTabView: View {
 
             customTabBar
         }
-        .onChange(of: selectedTab) { newValue in
-            popToRoot(for: newValue)
-        }
     }
 
     private var customTabBar: some View {
@@ -136,13 +133,23 @@ struct MainTabView: View {
             ForEach(0..<tabItems.count, id: \.self) { index in
                 let isSelected = selectedTab == index
                 Button {
-                    withAnimation(.spring(response: 0.35, dampingFraction: 0.7)) {
-                        selectedTab = index
+                    if isSelected {
                         popToRoot(for: index)
+                    } else {
+                        withAnimation(.spring(response: 0.35, dampingFraction: 0.7)) {
+                            selectedTab = index
+                        }
                     }
                 } label: {
-                    VStack(spacing: 5) {
-                        ZStack(alignment: .topTrailing) {
+                    VStack(spacing: 4) {
+                        ZStack {
+                            // 选中背景圆
+                            if isSelected {
+                                Circle()
+                                    .fill(AppColors.primary.opacity(0.12))
+                                    .frame(width: 44, height: 44)
+                            }
+
                             Image(systemName: isSelected
                                   ? "\(tabItems[index].icon).fill"
                                   : tabItems[index].icon)
@@ -155,19 +162,22 @@ struct MainTabView: View {
                     }
                     .foregroundColor(isSelected ? AppColors.primary : AppColors.textLight)
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 10)
+                    .frame(height: AppSpacing.minTouchTarget + 16)
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(tabItems[index].title)
+                .accessibilityHint(isSelected ? "已选中" : "双击切换到\(tabItems[index].title)页面")
+                .accessibilityAddTraits(isSelected ? [.isSelected] : [])
             }
         }
-        .padding(.horizontal, 8)
+        .padding(.horizontal, AppSpacing.sm)
         .background(
             RoundedRectangle(cornerRadius: 22)
                 .fill(Color(.systemBackground))
                 .shadow(color: Color.black.opacity(0.06), radius: 16, x: 0, y: -2)
                 .shadow(color: Color.black.opacity(0.04), radius: 4, x: 0, y: 4)
         )
-        .padding(.horizontal, 16)
+        .padding(.horizontal, AppSpacing.lg)
         .padding(.bottom, 4)
     }
 

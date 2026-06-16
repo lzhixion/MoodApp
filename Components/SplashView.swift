@@ -26,9 +26,9 @@ struct SplashView: View {
             ZStack {
                 LinearGradient(
                     colors: [
-                        Color(hex: "FFE0D3"),
+                        AppColors.warmPink,
                         Color(hex: "FFD1C1"),
-                        Color(hex: "FFB89A")
+                        AppColors.primaryLight
                     ],
                     startPoint: .top,
                     endPoint: .bottom

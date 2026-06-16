@@ -51,7 +51,7 @@ struct AchievementView: View {
             VStack(spacing: 8) {
                 Image(systemName: "trophy.fill")
                     .font(.system(size: 32))
-                    .foregroundColor(Color(hex: "FFD700"))
+                    .foregroundColor(AppColors.medalGold)
                 Text("\(viewModel.unlockedCount)/\(viewModel.totalCount)")
                     .font(.system(size: 24, weight: .bold))
                     .foregroundColor(AppColors.primary)

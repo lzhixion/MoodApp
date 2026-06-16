@@ -118,7 +118,7 @@ struct ImprovedHomeView: View {
                     // 优化的日期显示 - 加大字号
                     Text(viewModel.currentDateText)
                         .font(.system(size: 14, weight: .medium))
-                        .foregroundColor(Color(hex: "#666666"))
+                        .foregroundColor(AppColors.textSecondary)
                 }
 
                 Spacer()
@@ -131,7 +131,7 @@ struct ImprovedHomeView: View {
                 } label: {
                     Image(systemName: showQuickTemplates ? "star.fill" : "star")
                         .font(.system(size: 20))
-                        .foregroundColor(showQuickTemplates ? Color(hex: "#FF7F50") : .gray)
+                        .foregroundColor(showQuickTemplates ? AppColors.primary : .gray)
                 }
             }
         }
@@ -203,7 +203,7 @@ struct ImprovedHomeView: View {
                         .foregroundColor(.white)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
-                        .background(Color(hex: "#FF7F50"))
+                        .background(AppColors.primary)
                         .cornerRadius(12)
                 }
             }
@@ -322,11 +322,11 @@ struct ImprovedHomeView: View {
                 .background(
                     LinearGradient(
                         colors: viewModel.canSubmit ? [
-                            Color(hex: "#FF9966"),
-                            Color(hex: "#FF7F50")
+                            AppColors.primaryLight,
+                            AppColors.primary
                         ] : [
-                            Color(hex: "#FF9966").opacity(0.5),
-                            Color(hex: "#FF7F50").opacity(0.5)
+                            AppColors.primaryLight.opacity(0.5),
+                            AppColors.primary.opacity(0.5)
                         ],
                         startPoint: .leading,
                         endPoint: .trailing
@@ -334,7 +334,7 @@ struct ImprovedHomeView: View {
                 )
                 .cornerRadius(14)
                 .shadow(
-                    color: viewModel.canSubmit ? Color(hex: "#FF7F50").opacity(0.4) : .clear,
+                    color: viewModel.canSubmit ? AppColors.primary.opacity(0.4) : .clear,
                     radius: 12,
                     x: 0,
                     y: 6
@@ -356,10 +356,10 @@ struct ImprovedHomeView: View {
                         Text("清空所有")
                             .font(.system(size: 15, weight: .medium))
                     }
-                    .foregroundColor(Color(hex: "#FF7F50"))
+                    .foregroundColor(AppColors.primary)
                     .frame(maxWidth: .infinity)
                     .frame(height: 44)
-                    .background(Color(hex: "#FF7F50").opacity(0.1))
+                    .background(AppColors.primary.opacity(0.1))
                     .cornerRadius(12)
                 }
             }
@@ -410,9 +410,9 @@ struct ImprovedMoodButton: View {
             .frame(height: 90)
             .background(
                 RoundedRectangle(cornerRadius: 16)
-                    .fill(isSelected ? Color(hex: "#FF7F50") : Color.white)
+                    .fill(isSelected ? AppColors.primary : Color.white)
                     .shadow(
-                        color: isSelected ? Color(hex: "#FF7F50").opacity(0.3) : Color.black.opacity(0.05),
+                        color: isSelected ? AppColors.primary.opacity(0.3) : Color.black.opacity(0.05),
                         radius: isSelected ? 8 : 4,
                         x: 0,
                         y: isSelected ? 4 : 2
@@ -445,7 +445,7 @@ struct GroupedTagRow: View {
                 HStack {
                     Image(systemName: groupIcon)
                         .font(.system(size: 14))
-                        .foregroundColor(Color(hex: "#FF7F50"))
+                        .foregroundColor(AppColors.primary)
 
                     Text(groupName)
                         .font(.system(size: 14, weight: .medium))
@@ -461,7 +461,7 @@ struct GroupedTagRow: View {
                             .foregroundColor(.white)
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
-                            .background(Color(hex: "#FF7F50"))
+                            .background(AppColors.primary)
                             .cornerRadius(8)
                     }
 
@@ -525,7 +525,7 @@ struct TagChipButton: View {
             .padding(.vertical, 8)
             .background(
                 RoundedRectangle(cornerRadius: 16)
-                    .fill(isSelected ? Color(hex: "#FF7F50") : Color.gray.opacity(0.1))
+                    .fill(isSelected ? AppColors.primary : Color.gray.opacity(0.1))
             )
         }
         .buttonStyle(PlainButtonStyle())

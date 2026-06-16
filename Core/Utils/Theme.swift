@@ -2,7 +2,7 @@
 //  Theme.swift
 //  MoodApp
 //
-//  Updated - 温暖治愈风设计系统 · 呼吸感 + 粒度感
+//  Updated - 温暖治愈风设计系统 · 呼吸感 + 粒度感 + 暗色模式
 //
 
 import SwiftUI
@@ -19,6 +19,20 @@ struct AppColors {
     static let accentWarmYellow = Color(hex: "FDE68A")
     static let accentBlueGray = Color(hex: "94A3B8")
 
+    // 装饰色
+    static let warmPink = Color(hex: "FFE0D3")       // 暖粉 — 启动页/引导页渐变起点
+
+    // 排行榜奖牌色
+    static let medalGold = Color(hex: "FFD700")
+    static let medalSilver = Color(hex: "C0C0C0")
+    static let medalBronze = Color(hex: "CD7F32")
+
+    // 语义色
+    static let success = Color(hex: "4CAF7C")
+    static let warning = Color(hex: "F59E4B")
+    static let error = Color(hex: "E05555")
+    static let info = Color(hex: "5B9BD5")
+
     // 背景系统
     static let background = Color(hex: "FAF7F5")
     static let backgroundDark = Color(hex: "1A1A24")
@@ -28,11 +42,15 @@ struct AppColors {
 
     // 文字系统
     static let textPrimary = Color(hex: "2D2420")
+    static let textPrimaryDark = Color(hex: "EDE8E3")
     static let textSecondary = Color(hex: "8B7E78")
+    static let textSecondaryDark = Color(hex: "9B9290")
     static let textLight = Color(hex: "BFB5AE")
+    static let textLightDark = Color(hex: "6B6570")
 
     // 分割线
     static let divider = Color(hex: "EDE8E5")
+    static let dividerDark = Color(hex: "3A3A48")
 
     // 情绪色 - 柔和版
     static let moodHappy = Color(hex: "FFD93D")
@@ -66,6 +84,31 @@ struct AppColors {
         case 1: return [moodSad, moodSadDeep]
         default: return [moodNeutral, moodNeutralDeep]
         }
+    }
+
+    // 自适应颜色 — 根据 colorScheme 选择
+    static func adaptiveBackground(_ scheme: ColorScheme) -> Color {
+        scheme == .dark ? backgroundDark : background
+    }
+
+    static func adaptiveCardBackground(_ scheme: ColorScheme) -> Color {
+        scheme == .dark ? cardBackgroundDark : cardBackground
+    }
+
+    static func adaptiveTextPrimary(_ scheme: ColorScheme) -> Color {
+        scheme == .dark ? textPrimaryDark : textPrimary
+    }
+
+    static func adaptiveTextSecondary(_ scheme: ColorScheme) -> Color {
+        scheme == .dark ? textSecondaryDark : textSecondary
+    }
+
+    static func adaptiveTextLight(_ scheme: ColorScheme) -> Color {
+        scheme == .dark ? textLightDark : textLight
+    }
+
+    static func adaptiveDivider(_ scheme: ColorScheme) -> Color {
+        scheme == .dark ? dividerDark : divider
     }
 }
 
@@ -110,6 +153,9 @@ struct AppSpacing {
     static let pageMargin: CGFloat = 24
     static let cardInnerPadding: CGFloat = 20
     static let sectionSpacing: CGFloat = 28
+
+    /// 最小触控目标 44pt (WCAG 2.1)
+    static let minTouchTarget: CGFloat = 44
 }
 
 // MARK: - Corner Radius · 粒度感
@@ -123,12 +169,22 @@ struct AppRadius {
 
 // MARK: - Shadow Elevation · 层级感
 struct AppShadow {
-    // 低层 — 卡片悬浮
-    static let low = (color: Color.black.opacity(0.04), radius: CGFloat(10), y: CGFloat(4))
-    // 中层 — 弹出卡片
-    static let medium = (color: Color.black.opacity(0.08), radius: CGFloat(16), y: CGFloat(6))
-    // 高层 — 浮动元素
-    static let high = (color: Color.black.opacity(0.12), radius: CGFloat(24), y: CGFloat(8))
+    struct Elevation {
+        let color: Color
+        let radius: CGFloat
+        let y: CGFloat
+
+        static let low = Elevation(color: Color.black.opacity(0.04), radius: 10, y: 4)
+        static let medium = Elevation(color: Color.black.opacity(0.08), radius: 16, y: 6)
+        static let high = Elevation(color: Color.black.opacity(0.12), radius: 24, y: 8)
+    }
+
+    // 保持向后兼容的元组访问器
+    typealias ShadowTuple = (color: Color, radius: CGFloat, y: CGFloat)
+
+    static let low: ShadowTuple = (Elevation.low.color, Elevation.low.radius, Elevation.low.y)
+    static let medium: ShadowTuple = (Elevation.medium.color, Elevation.medium.radius, Elevation.medium.y)
+    static let high: ShadowTuple = (Elevation.high.color, Elevation.high.radius, Elevation.high.y)
 }
 
 // MARK: - Animation Duration · 质感
@@ -138,22 +194,39 @@ struct AppAnimation {
     static let slow: Double = 0.35
 }
 
-// MARK: - Card Modifier
+// MARK: - Card Modifier (ColorScheme 自适应)
 struct WarmCard: ViewModifier {
     var cornerRadius: CGFloat = AppRadius.lg
-    var shadow: (color: Color, radius: CGFloat, y: CGFloat) = AppShadow.low
+    var shadowElevation: AppShadow.Elevation = .low
+
+    @Environment(\.colorScheme) private var colorScheme
 
     func body(content: Content) -> some View {
         content
-            .background(Color(.systemBackground))
+            .background(AppColors.adaptiveCardBackground(colorScheme))
             .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
-            .shadow(color: shadow.color, radius: shadow.radius, x: 0, y: shadow.y)
+            .shadow(
+                color: shadowElevation.color,
+                radius: shadowElevation.radius,
+                x: 0,
+                y: shadowElevation.y
+            )
     }
 }
 
+// MARK: - Adaptive Background Modifier
+struct AdaptiveBackground: ViewModifier {
+    @Environment(\.colorScheme) private var colorScheme
+
+    func body(content: Content) -> some View {
+        content.background(AppColors.adaptiveBackground(colorScheme))
+    }
+}
+
+// MARK: - View Extensions
 extension View {
-    func warmCard(cornerRadius: CGFloat = AppRadius.lg) -> some View {
-        modifier(WarmCard(cornerRadius: cornerRadius))
+    func warmCard(cornerRadius: CGFloat = AppRadius.lg, elevation: AppShadow.Elevation = .low) -> some View {
+        modifier(WarmCard(cornerRadius: cornerRadius, shadowElevation: elevation))
     }
 
     func warmCardStyle() -> some View {
@@ -165,7 +238,11 @@ extension View {
     func elevatedCard() -> some View {
         self
             .padding(AppSpacing.cardInnerPadding)
-            .modifier(WarmCard(cornerRadius: AppRadius.lg, shadow: AppShadow.medium))
+            .warmCard(elevation: .medium)
+    }
+
+    func adaptiveBackground() -> some View {
+        modifier(AdaptiveBackground())
     }
 }
 

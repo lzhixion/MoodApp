@@ -364,9 +364,9 @@ struct RankingItemCard: View {
 
     private func rankColor(for rank: Int) -> Color {
         switch rank {
-        case 1: return Color(hex: "FFD700")
-        case 2: return Color(hex: "C0C0C0")
-        case 3: return Color(hex: "CD7F32")
+        case 1: return AppColors.medalGold
+        case 2: return AppColors.medalSilver
+        case 3: return AppColors.medalBronze
         default: return AppColors.textSecondary
         }
     }

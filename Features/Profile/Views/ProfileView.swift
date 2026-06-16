@@ -97,13 +97,13 @@ struct ProfileView: View {
     private var menuSection: some View {
         VStack(spacing: AppSpacing.md) {
             NavigationLink(destination: AchievementView()) {
-                ProfileMenuRow(icon: "trophy.fill", color: Color(hex: "FFD700"), title: "成就徽章")
+                ProfileMenuRow(icon: "trophy.fill", color: AppColors.medalGold, title: "成就徽章")
             }
             NavigationLink(destination: RankingView()) {
                 ProfileMenuRow(icon: "chart.bar.fill", color: AppColors.accentPurple, title: "排行榜")
             }
             NavigationLink(destination: ReportListView()) {
-                ProfileMenuRow(icon: "doc.text.fill", color: AppColors.primary, title: "周报历史")
+                ProfileMenuRow(icon: "sparkles", color: AppColors.accentPurple, title: "AI 周报 · 洞察")
             }
             NavigationLink(destination: MoodConfigView()) {
                 ProfileMenuRow(icon: "slider.horizontal.3", color: AppColors.accentBlueGray, title: "心情/标签配置")
@@ -125,6 +125,8 @@ struct ProfileView: View {
                 .padding(.vertical, AppSpacing.xl)
                 .warmCard(cornerRadius: AppRadius.lg)
             }
+            .accessibilityLabel("退出登录")
+            .accessibilityHint("双击后将弹出确认对话框")
             .padding(.top, AppSpacing.md)
         }
     }

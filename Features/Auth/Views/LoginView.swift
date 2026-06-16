@@ -15,7 +15,7 @@ struct LoginView: View {
     var body: some View {
         ZStack {
             LinearGradient(
-                colors: [Color(hex: "FFE0D3"), AppColors.background],
+                colors: [AppColors.warmPink, AppColors.background],
                 startPoint: .top,
                 endPoint: .center
             )
@@ -106,6 +106,8 @@ struct LoginView: View {
                             )
                         }
                         .disabled(!viewModel.isFormValid)
+                        .accessibilityLabel(isRegistering ? "注册" : "登录")
+                        .accessibilityHint(isRegistering ? "双击创建新账号" : "双击登录你的账号")
 
                         Button {
                             withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {

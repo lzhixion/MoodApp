@@ -34,7 +34,6 @@ class HomeViewModel: ObservableObject {
     @Published var aiResponse: String?
     @Published var showAiResponse = false
     @Published var aiGreeting: DailyGreeting?
-    @Published var dailyInsightSnippet: String?
 
     // MARK: - Computed Properties
     var greetingText: String {
@@ -45,19 +44,35 @@ class HomeViewModel: ObservableObject {
         aiGreeting?.subtitle
     }
 
-    var greetingInsightSnippet: String? {
-        dailyInsightSnippet
+    private var staticGreeting: String {
+        let weekdaySymbols = ["", "周日", "周一", "周二", "周三", "周四", "周五", "周六"]
+        let weekday = Calendar.current.component(.weekday, from: Date())
+        let weekdayName = weekdaySymbols[safe: weekday] ?? ""
+        let hour = Calendar.current.component(.hour, from: Date())
+
+        switch hour {
+        case 6..<12: return "\(weekdayName)早安"
+        case 12..<14: return "\(weekdayName)午安"
+        case 14..<18: return "\(weekdayName)下午好"
+        case 18..<22: return "\(weekdayName)晚安"
+        default: return "夜深了，好梦"
+        }
     }
 
-    private var staticGreeting: String {
-        let hour = Calendar.current.component(.hour, from: Date())
-        switch hour {
-        case 6..<12: return "早上好 ☀️"
-        case 12..<14: return "中午好 🌤️"
-        case 14..<18: return "下午好 🌈"
-        case 18..<22: return "晚上好 🌙"
-        default: return "夜深了 🌙"
-        }
+    var defaultGuideQuote: String {
+        let quotes = [
+            "去发现一片会微笑的叶子吧",
+            "今天会有好事发生",
+            "每个情绪都值得被记录",
+            "深呼吸，放轻松",
+            "你比自己想象的更强大",
+            "不完美也是生活的一部分",
+            "给自己一个拥抱吧",
+            "今天，做自己的光",
+            "让心慢下来",
+            "感谢今天的自己",
+        ]
+        return quotes.randomElement() ?? "今天会有好事发生"
     }
 
     var currentDateText: String {
@@ -140,15 +155,6 @@ class HomeViewModel: ObservableObject {
             tagCategories = tagResponse.categories
             uncategorizedTags = tagResponse.uncategorized
 
-            // 加载 AI 个性化问候（静默降级）
-            aiGreeting = await AiService.shared.fetchDailyGreeting()
-
-            // 加载 AI 洞察摘要
-            let insights = await AiService.shared.fetchInsights()
-            if let first = insights.first(where: { $0.type != "not_enough_data" && $0.type != "error" }) {
-                dailyInsightSnippet = first.description
-            }
-
         } catch {
             // 如果加载失败，使用默认配置
             moodConfigs = defaultMoodConfigs
@@ -160,6 +166,11 @@ class HomeViewModel: ObservableObject {
         }
         isLoadingConfigs = false
         print("🏁 [HomeViewModel] 配置加载完成")
+
+        // AI 个性化问候独立加载，不阻塞心情按钮（首次加载后缓存，不退出APP不重复请求）
+        if aiGreeting == nil {
+            aiGreeting = await AiService.shared.fetchDailyGreeting()
+        }
     }
 
     /// 向后兼容：保留 loadTags 方法

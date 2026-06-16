@@ -265,14 +265,32 @@ struct CalendarDayCell: View {
             .frame(height: 56)
         }
         .buttonStyle(PlainButtonStyle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityDayLabel)
+        .accessibilityHint("双击查看当天详情")
+    }
+
+    private var accessibilityDayLabel: String {
+        var label = "\(dayNumber)日"
+        if let score = moodScore, let type = MoodType(rawValue: score) {
+            label += "，心情\(type.name)"
+        } else {
+            label += "，无记录"
+        }
+        if isToday { label += "，今天" }
+        return label
     }
 }
 
 // MARK: - Day Detail Sheet
 struct DayDetailSheet: View {
-    let detail: DayDetail
+    @State private var detail: DayDetail
     @State private var recordToDelete: MoodRecord?
     @State private var showDeleteAlert = false
+
+    init(detail: DayDetail) {
+        _detail = State(initialValue: detail)
+    }
 
     private var moodStats: [MoodType: Int] {
         var stats: [MoodType: Int] = [:]
@@ -415,6 +433,13 @@ struct DayDetailSheet: View {
             let _: APIResponse<String> = try await NetworkManager.shared.request(
                 endpoint: .deleteMood(record.id)
             )
+            // 从本地状态移除已删除的记录
+            var updatedRecords = detail.records
+            updatedRecords.removeAll { $0.id == record.id }
+            // 重新计算平均心情
+            let remainingMoods = updatedRecords.map(\.mood)
+            let newAvg = remainingMoods.isEmpty ? nil : Double(remainingMoods.reduce(0, +)) / Double(remainingMoods.count)
+            detail = DayDetail(date: detail.date, avgMood: newAvg, records: updatedRecords)
             ToastManager.shared.success("删除成功")
             recordToDelete = nil
         } catch {

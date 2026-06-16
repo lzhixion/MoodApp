@@ -21,7 +21,7 @@ struct OnboardingView: View {
     var body: some View {
         ZStack {
             LinearGradient(
-                colors: [Color(hex: "FFE0D3"), AppColors.background],
+                colors: [AppColors.warmPink, AppColors.background],
                 startPoint: .top,
                 endPoint: .bottom
             )
@@ -92,6 +92,8 @@ struct OnboardingView: View {
                 }
                 .padding(.horizontal, AppSpacing.pageMargin)
                 .padding(.bottom, 40)
+                .accessibilityLabel(currentPage < pages.count - 1 ? "继续" : "开始使用")
+                .accessibilityHint(currentPage < pages.count - 1 ? "进入下一页" : "完成引导，进入应用")
             }
         }
     }
