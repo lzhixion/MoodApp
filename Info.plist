@@ -2,6 +2,28 @@
 //  Info.plist
 //  MoodApp
 //
+//  Created by LiuZhixiong on 2026/1/30.
+//
+//
+<plist version="1.0">
+  <key>NSAppTransportSecurity</key>
+  <dict>
+    <key>NSEExceptionDomains</key>
+    <dict>
+      <key>121.40.103.191</key>
+      <dict>
+        <key>NSEExceptionAllowsInsecureHTTPLoads</key>
+        <true/>
+        <key>NSEExceptionRequiresForwardSecrecy</key>
+        <false/>
+        <key>NSIncludesSubdomains</key>
+        <false/>
+        <key>NSTemporaryExceptionMinimumTLSVersion</key>
+        <string>TLSv1.0</string>
+      </dict>
+    </dict>
+  </dict>
+</plist>
 
 /*
 在Xcode中，添加以下Info.plist配置:
@@ -57,3 +79,5 @@
 </dict>
 </plist>
 */
+
+
