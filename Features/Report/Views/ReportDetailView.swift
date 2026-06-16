@@ -2,7 +2,7 @@
 //  ReportDetailView.swift
 //  MoodApp
 //
-//  Created on 2026/1/15.
+//  Updated - 呼吸感 + 设计 token 统一
 //
 
 import SwiftUI
@@ -10,6 +10,7 @@ import SwiftUI
 struct ReportDetailView: View {
     let reportId: Int
     @StateObject private var viewModel = ReportViewModel()
+    @State private var aiReport: AIReport?
 
     var body: some View {
         Group {
@@ -34,39 +35,121 @@ struct ReportDetailView: View {
 
     private func reportContent(_ report: WeeklyReport) -> some View {
         ScrollView {
-            VStack(spacing: 20) {
-                // 标题
+            VStack(spacing: AppSpacing.sectionSpacing) {
                 headerSection(report)
 
-                // 概览卡片
+                // AI 报告内容
+                if let ar = aiReport, ar.error == nil {
+                    if let title = ar.title {
+                        Text(title)
+                            .font(.system(size: 26, weight: .bold, design: .serif))
+                            .foregroundColor(AppColors.textPrimary)
+                            .multilineTextAlignment(.center)
+                            .padding(.vertical, AppSpacing.xl)
+                    }
+
+                    if let summary = ar.summary {
+                        VStack(alignment: .leading, spacing: AppSpacing.md) {
+                            SectionHeader("本周总结", icon: "text.quote")
+                            Text(summary)
+                                .font(.system(size: 16, design: .serif))
+                                .foregroundColor(AppColors.textPrimary)
+                                .lineSpacing(7)
+                        }
+                        .warmCardStyle()
+                    }
+
+                    if let highlights = ar.highlights, !highlights.isEmpty {
+                        VStack(alignment: .leading, spacing: AppSpacing.md) {
+                            SectionHeader("高光时刻", icon: "star.fill")
+                            ForEach(highlights) { h in
+                                HStack(spacing: AppSpacing.md) {
+                                    Text(h.day ?? "")
+                                        .font(AppFonts.caption().weight(.semibold))
+                                        .foregroundColor(AppColors.primary)
+                                        .frame(width: 40, alignment: .leading)
+                                    Text(h.description ?? "")
+                                        .font(AppFonts.bodyRounded())
+                                        .foregroundColor(AppColors.textSecondary)
+                                }
+                            }
+                        }
+                        .warmCardStyle()
+                    }
+
+                    if let insights = ar.insights, !insights.isEmpty {
+                        VStack(alignment: .leading, spacing: AppSpacing.md) {
+                            SectionHeader("深度洞察", icon: "sparkles")
+                            ForEach(insights) { insight in
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(insight.title ?? "")
+                                        .font(.system(size: 16, weight: .semibold, design: .rounded))
+                                    Text(insight.description ?? "")
+                                        .font(AppFonts.caption())
+                                        .foregroundColor(AppColors.textSecondary)
+                                }
+                                .padding(AppSpacing.cardInnerPadding)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .warmCard(cornerRadius: AppRadius.lg)
+                            }
+                        }
+                    }
+
+                    if let encouragement = ar.encouragement {
+                        VStack(spacing: AppSpacing.xl) {
+                            Divider()
+                            Text(encouragement)
+                                .font(.system(size: 19, weight: .medium, design: .serif))
+                                .foregroundColor(AppColors.primary)
+                                .multilineTextAlignment(.center)
+                                .padding()
+                        }
+                    }
+                }
+
                 overviewCard(report)
 
-                // 心情曲线
                 if let dailyMoods = report.dailyMoods, !dailyMoods.isEmpty {
                     moodCurveCard(dailyMoods)
                 }
 
-                // AI洞察
                 if let insight = report.aiInsight, !insight.isEmpty {
-                    aiCard(icon: "💡", title: "AI洞察", content: insight)
+                    aiSectionCard(
+                        icon: "lightbulb.fill",
+                        title: "AI洞察",
+                        content: insight
+                    )
                 }
 
-                // 温暖鼓励
                 if let encouragement = report.aiEncouragement, !encouragement.isEmpty {
-                    aiCard(icon: "🌟", title: "温暖鼓励", content: encouragement, highlight: true)
+                    aiSectionCard(
+                        icon: "sparkles",
+                        title: "温暖鼓励",
+                        content: encouragement,
+                        highlight: true
+                    )
                 }
 
-                // 下周建议
                 if let suggestion = report.aiSuggestion, !suggestion.isEmpty {
-                    aiCard(icon: "💪", title: "下周小建议", content: suggestion)
+                    aiSectionCard(
+                        icon: "hand.raised.fill",
+                        title: "下周小建议",
+                        content: suggestion
+                    )
                 }
 
-                // 分享按钮
                 shareButton
 
                 Spacer().frame(height: 30)
             }
             .padding(AppSpacing.pageMargin)
+        }
+        .task {
+            aiReport = await AiService.shared.generateReport(
+                type: "weekly",
+                startDate: report.weekStart,
+                endDate: report.weekEnd
+            )
         }
         .background(
             LinearGradient(
@@ -91,21 +174,24 @@ struct ReportDetailView: View {
 
     // MARK: - Overview Card
     private func overviewCard(_ report: WeeklyReport) -> some View {
-        VStack(spacing: 16) {
-            Text("📊 本周心情概览")
-                .font(AppFonts.body())
-                .fontWeight(.medium)
-                .foregroundColor(AppColors.textPrimary)
+        VStack(spacing: 18) {
+            HStack(spacing: 6) {
+                Image(systemName: "chart.bar.fill")
+                    .font(.system(size: 15))
+                    .foregroundColor(AppColors.primary)
+                Text("本周心情概览")
+                    .font(AppFonts.headline())
+                    .foregroundColor(AppColors.textPrimary)
+            }
 
-            HStack(spacing: 40) {
-                // 平均心情分
-                VStack(spacing: 8) {
+            HStack(spacing: 48) {
+                VStack(spacing: 10) {
                     Text("平均心情分")
                         .font(AppFonts.caption())
                         .foregroundColor(AppColors.textSecondary)
 
                     Text(report.avgMood?.formatted1 ?? "-")
-                        .font(.system(size: 36, weight: .bold))
+                        .font(AppFonts.number())
                         .foregroundColor(AppColors.primary)
 
                     if report.trendDiff != 0 {
@@ -113,91 +199,88 @@ struct ReportDetailView: View {
                             Text(report.trendIcon)
                             Text(String(format: "%.1f", abs(report.trendDiff)))
                         }
-                        .font(AppFonts.caption())
-                        .foregroundColor(report.trendDiff > 0 ? AppColors.moodCalm : AppColors.moodSad)
+                        .font(AppFonts.small())
+                        .foregroundColor(report.trendDiff > 0 ? AppColors.moodCalmDeep : AppColors.moodSadDeep)
                     }
                 }
 
-                // 记录次数
-                VStack(spacing: 8) {
+                VStack(spacing: 10) {
                     Text("记录次数")
                         .font(AppFonts.caption())
                         .foregroundColor(AppColors.textSecondary)
 
                     Text("\(report.recordCount ?? 0)")
-                        .font(.system(size: 36, weight: .bold))
-                        .foregroundColor(AppColors.secondary)
+                        .font(AppFonts.number())
+                        .foregroundColor(AppColors.primaryLight)
 
                     Text("次")
-                        .font(AppFonts.caption())
+                        .font(AppFonts.small())
                         .foregroundColor(AppColors.textSecondary)
                 }
             }
         }
-        .padding(20)
+        .padding(AppSpacing.cardInnerPadding)
         .frame(maxWidth: .infinity)
-        .background(Color.white)
-        .cornerRadius(16)
-        .shadow(color: Color.black.opacity(0.05), radius: 10, x: 0, y: 5)
+        .warmCard()
     }
 
     // MARK: - Mood Curve Card
     private func moodCurveCard(_ dailyMoods: [DailyMood]) -> some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("📈 心情曲线")
-                .font(AppFonts.body())
-                .fontWeight(.medium)
-                .foregroundColor(AppColors.textPrimary)
+        VStack(alignment: .leading, spacing: 18) {
+            HStack(spacing: 6) {
+                Image(systemName: "chart.line.uptrend.xyaxis")
+                    .font(.system(size: 15))
+                    .foregroundColor(AppColors.primary)
+                Text("心情曲线")
+                    .font(AppFonts.headline())
+                    .foregroundColor(AppColors.textPrimary)
+            }
 
             MoodLineChart(dailyMoods: dailyMoods)
-                .frame(height: 150)
+                .frame(height: 160)
         }
-        .padding(20)
+        .padding(AppSpacing.cardInnerPadding)
         .frame(maxWidth: .infinity)
-        .background(Color.white)
-        .cornerRadius(16)
-        .shadow(color: Color.black.opacity(0.05), radius: 10, x: 0, y: 5)
+        .warmCard()
     }
 
-    // MARK: - AI Card
-    private func aiCard(icon: String, title: String, content: String, highlight: Bool = false) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
+    // MARK: - AI Section Card
+    private func aiSectionCard(icon: String, title: String, content: String, highlight: Bool = false) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 8) {
-                Text(icon)
-                    .font(.system(size: 20))
+                Image(systemName: icon)
+                    .font(.system(size: 18))
+                    .foregroundColor(AppColors.primary)
                 Text(title)
-                    .font(AppFonts.body())
-                    .fontWeight(.medium)
+                    .font(AppFonts.headline())
                     .foregroundColor(AppColors.textPrimary)
             }
 
             Text(content)
-                .font(AppFonts.body())
+                .font(AppFonts.bodyRounded())
                 .foregroundColor(AppColors.textPrimary)
                 .lineSpacing(6)
         }
-        .padding(20)
+        .padding(AppSpacing.cardInnerPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(highlight ? AppColors.primary.opacity(0.1) : Color.white)
-        .cornerRadius(16)
-        .shadow(color: Color.black.opacity(0.05), radius: 10, x: 0, y: 5)
+        .background(highlight ? AppColors.primary.opacity(0.08) : AppColors.cardBackground)
+        .clipShape(RoundedRectangle(cornerRadius: AppRadius.lg))
+        .shadow(color: AppShadow.low.color, radius: AppShadow.low.radius, x: 0, y: AppShadow.low.y)
     }
 
     // MARK: - Share Button
     private var shareButton: some View {
-        Button(action: {
-            // 分享功能
-        }) {
-            HStack {
+        Button(action: {}) {
+            HStack(spacing: 8) {
                 Image(systemName: "square.and.arrow.up")
                 Text("分享周报")
             }
-            .font(AppFonts.body())
+            .font(AppFonts.subtitle())
             .foregroundColor(AppColors.primary)
             .frame(maxWidth: .infinity)
-            .frame(height: 50)
+            .frame(height: 52)
             .background(AppColors.primary.opacity(0.1))
-            .cornerRadius(12)
+            .clipShape(RoundedRectangle(cornerRadius: AppRadius.md))
         }
     }
 }
@@ -213,10 +296,10 @@ struct MoodLineChart: View {
             let width = geometry.size.width
             let height = geometry.size.height
             let stepX = width / CGFloat(max(dailyMoods.count - 1, 1))
-            let stepY = height / 4.0 // 1-5分，4个间隔
+            let stepY = height / 4.0
 
             ZStack {
-                // 网格线
+                // Grid lines
                 ForEach(1..<5) { i in
                     Path { path in
                         let y = height - CGFloat(i) * stepY
@@ -226,7 +309,7 @@ struct MoodLineChart: View {
                     .stroke(AppColors.divider, lineWidth: 0.5)
                 }
 
-                // 曲线
+                // Line path
                 Path { path in
                     for (index, daily) in dailyMoods.enumerated() {
                         let x = CGFloat(index) * stepX
@@ -239,20 +322,20 @@ struct MoodLineChart: View {
                         }
                     }
                 }
-                .stroke(AppColors.primary, lineWidth: 2)
+                .stroke(AppColors.primary, lineWidth: 2.5)
 
-                // 数据点
+                // Data points
                 ForEach(Array(dailyMoods.enumerated()), id: \.offset) { index, daily in
                     let x = CGFloat(index) * stepX
                     let y = height - CGFloat(daily.avgMood - 1) * stepY
 
                     Circle()
                         .fill(AppColors.primary)
-                        .frame(width: 8, height: 8)
+                        .frame(width: 10, height: 10)
                         .position(x: x, y: y)
                 }
 
-                // X轴标签
+                // X-axis labels
                 HStack {
                     ForEach(Array(dailyMoods.enumerated()), id: \.offset) { index, _ in
                         Text(weekdays[safe: index] ?? "")
@@ -261,7 +344,7 @@ struct MoodLineChart: View {
                             .frame(maxWidth: .infinity)
                     }
                 }
-                .position(x: width / 2, y: height + 15)
+                .position(x: width / 2, y: height + 18)
             }
         }
     }

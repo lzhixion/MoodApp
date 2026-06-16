@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import SwiftUI
 
 // MARK: - User
 struct User: Codable, Identifiable {
@@ -32,6 +33,10 @@ struct MoodRecord: Codable, Identifiable {
     let recordTime: String
     var consecutiveDays: Int?
 
+    // 新增：关联的配置信息
+    let moodConfig: MoodConfig?
+    let tagConfigs: [TagConfigWithCategory]?
+
     var moodType: MoodType {
         MoodType(rawValue: mood) ?? .neutral
     }
@@ -52,9 +57,23 @@ struct MoodRecord: Codable, Identifiable {
     var imageCount: Int {
         images?.count ?? 0
     }
+
+    // 优先使用配置，fallback到枚举
+    var displayMoodConfig: MoodConfig {
+        if let config = moodConfig {
+            return config
+        }
+        // Fallback：基于mood整数创建默认配置
+        return MoodConfig.fallback(for: mood)
+    }
+
+    var displayTagConfigs: [TagConfigWithCategory] {
+        tagConfigs ?? []
+    }
 }
 
-// MARK: - Mood Type
+// MARK: - Mood Type (DEPRECATED - 保留用于向后兼容)
+// 注意：此枚举已废弃，新代码请使用 MoodConfig
 enum MoodType: Int, CaseIterable, Codable {
     case sad = 1
     case low = 2
@@ -87,7 +106,120 @@ enum MoodType: Int, CaseIterable, Codable {
     }
 }
 
-// MARK: - Tag
+// MARK: - Mood Config (新配置系统)
+struct MoodConfig: Codable, Identifiable, Hashable {
+    let id: Int
+    let name: String
+    let icon: String
+    let iconType: IconType
+    let color: String
+    let score: Int
+    let isSystem: Bool
+    let sortOrder: Int
+
+    enum IconType: String, Codable {
+        case sfSymbol = "sf_symbol"
+        case emoji = "emoji"
+    }
+
+    var colorValue: Color {
+        Color(hex: color)
+    }
+
+    // 用于在UI中显示图标
+    var displayIcon: String {
+        // 如果是SF Symbol，返回图标名称
+        // 如果是emoji，直接返回emoji
+        return icon
+    }
+
+    // Fallback方法：基于mood整数创建默认配置
+    static func fallback(for score: Int) -> MoodConfig {
+        switch score {
+        case 1:
+            return MoodConfig(id: 1, name: "难过", icon: "cloud.heavyrain.fill", iconType: .sfSymbol, color: "#5C7AEA", score: 1, isSystem: true, sortOrder: 5)
+        case 2:
+            return MoodConfig(id: 2, name: "低落", icon: "cloud.rain.fill", iconType: .sfSymbol, color: "#9B89B3", score: 2, isSystem: true, sortOrder: 4)
+        case 3:
+            return MoodConfig(id: 3, name: "一般", icon: "minus.circle.fill", iconType: .sfSymbol, color: "#B8B8B8", score: 3, isSystem: true, sortOrder: 3)
+        case 4:
+            return MoodConfig(id: 4, name: "平静", icon: "leaf.fill", iconType: .sfSymbol, color: "#6BCB77", score: 4, isSystem: true, sortOrder: 2)
+        case 5:
+            return MoodConfig(id: 5, name: "开心", icon: "face.smiling", iconType: .sfSymbol, color: "#FFD93D", score: 5, isSystem: true, sortOrder: 1)
+        default:
+            return MoodConfig(id: 3, name: "一般", icon: "minus.circle.fill", iconType: .sfSymbol, color: "#B8B8B8", score: 3, isSystem: true, sortOrder: 3)
+        }
+    }
+}
+
+// MARK: - Tag Category
+struct TagCategory: Codable, Identifiable, Hashable {
+    let id: Int
+    let name: String
+    let icon: String?
+    let color: String?
+    var tags: [TagConfig]
+    let isSystem: Bool
+    let sortOrder: Int
+
+    var colorValue: Color? {
+        guard let color = color else { return nil }
+        return Color(hex: color)
+    }
+}
+
+// MARK: - Tag Config
+struct TagConfig: Codable, Identifiable, Hashable {
+    let id: Int
+    let name: String
+    let icon: String?
+    let categoryId: Int?
+    let isSystem: Bool
+    let sortOrder: Int
+}
+
+// MARK: - Tag Config With Category (用于记录响应)
+struct TagConfigWithCategory: Codable, Identifiable, Hashable {
+    let id: Int
+    let name: String
+    let icon: String?
+    let categoryId: Int?
+    let categoryName: String?
+    let categoryColor: String?
+    let isSystem: Bool
+    let sortOrder: Int?
+
+    var colorValue: Color? {
+        guard let color = categoryColor else { return nil }
+        return Color(hex: color)
+    }
+}
+
+// MARK: - Configuration Response Models
+
+// 心情配置响应
+struct MoodConfigResponse: Codable {
+    let system: [MoodConfig]
+    let custom: [MoodConfig]
+}
+
+// 标签配置响应
+struct TagConfigResponse: Codable {
+    let categories: [TagCategory]
+    let uncategorized: [TagConfig]
+}
+
+// SF Symbols图标响应
+struct IconCategory: Codable {
+    let name: String
+    let icons: [String]
+}
+
+struct IconsResponse: Codable {
+    let categories: [IconCategory]
+}
+
+// MARK: - Tag (Legacy - 保留用于向后兼容)
 struct Tag: Codable, Identifiable, Hashable {
     let id: Int
     let name: String
@@ -236,6 +368,48 @@ struct CreateMoodRequest: Codable {
 struct UpdateProfileRequest: Codable {
     let nickname: String?
     let avatar: String?
+}
+
+// MARK: - Config Request DTOs
+
+struct CreateMoodConfigRequest: Codable {
+    let name: String
+    let icon: String
+    let iconType: String
+    let color: String
+    let score: Int
+}
+
+struct UpdateMoodConfigRequest: Codable {
+    let name: String?
+    let icon: String?
+    let iconType: String?
+    let color: String?
+    let score: Int?
+}
+
+struct CreateTagConfigRequest: Codable {
+    let name: String
+    let icon: String?
+    let categoryId: Int?
+}
+
+struct UpdateTagConfigRequest: Codable {
+    let name: String?
+    let icon: String?
+    let categoryId: Int?
+}
+
+struct CreateTagCategoryRequest: Codable {
+    let name: String
+    let icon: String?
+    let color: String?
+}
+
+struct UpdateTagCategoryRequest: Codable {
+    let name: String?
+    let icon: String?
+    let color: String?
 }
 
 // MARK: - Pagination Models

@@ -2,97 +2,46 @@
 //  HomeView.swift
 //  MoodApp
 //
-//  Created on 2026/1/15.
-//  Updated on 2026/1/17 - 全面优化
+//  Updated - 简洁渐进式记录
 //
 
 import SwiftUI
 
 struct HomeView: View {
     @StateObject private var viewModel = HomeViewModel()
-    // 改为 Set<String> 支持多个分组同时展开，默认全部展开
-    @State private var expandedGroups: Set<String> = ["工作学习", "生活娱乐", "情感社交", "其他"]
-    @State private var showQuickTemplates = false
-    @State private var buttonScale: CGFloat = 1.0
-
-    // 标签分组
-    private let tagGroups: [String: [String]] = [
-        "工作学习": ["工作", "学习", "阅读", "会议"],
-        "生活娱乐": ["运动", "美食", "电影", "游戏", "音乐"],
-        "情感社交": ["恋爱", "家人", "社交", "朋友"],
-        "其他": ["旅行", "购物", "天气", "睡眠"]
-    ]
-
-    // 快捷模板
-    private let quickTemplates: [(mood: MoodType, tags: [String], name: String)] = [
-        (.happy, ["工作"], "工作顺利"),
-        (.calm, ["运动"], "运动放松"),
-        (.happy, ["美食"], "美食时光"),
-        (.low, ["工作"], "工作压力")
-    ]
+    @State private var expandedCategoryIds: Set<Int> = []
+    @State private var showTagPicker = false
+    @State private var showNoteInput = false
+    @State private var showImagePicker = false
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            // 主内容区域
             ScrollView {
-                VStack(spacing: 20) {
-                    // 优化的问候区域
-                    greetingSection
-
-                    // 快捷模板（可展开）
-                    if showQuickTemplates {
-                        quickTemplatesSection
-                    }
-
-                    // 心情选择区域 - 2×3网格布局
-                    moodSelectorSection
-
-                    // 分组标签选择区域
-                    tagSelectorSection
-
-                    // 备注输入区域
-                    noteInputSection
-
-                    // 图片选择区域
-                    imagePickerSection
+                VStack(spacing: AppSpacing.xxxl) {
+                    headerCard
+                    moodSection
+                    quickActionsBar
+                    expandableContent
                 }
                 .padding(.horizontal, AppSpacing.pageMargin)
-                .padding(.top, 20)
-                .padding(.bottom, 120) // 为底部按钮留出空间
+                .padding(.top, AppSpacing.xxl)
+                .padding(.bottom, 130)
             }
             .background(AppColors.background)
-            .onTapGesture {
-                hideKeyboard()
-            }
 
-            // 固定在底部的操作区
-            VStack(spacing: 0) {
-                // 渐变遮罩
-                LinearGradient(
-                    gradient: Gradient(colors: [
-                        AppColors.background.opacity(0),
-                        AppColors.background
-                    ]),
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-                .frame(height: 20)
-
-                actionButtons
-                    .padding(.horizontal, AppSpacing.pageMargin)
-                    .padding(.bottom, 16)
-                    .background(AppColors.background)
-            }
+            submitButton
         }
         .navigationBarHidden(true)
         .task {
-            await viewModel.loadTags()
+            await viewModel.loadConfigs()
+            expandedCategoryIds = Set(viewModel.tagCategories.map { $0.id })
         }
         .sheet(isPresented: $viewModel.showSuccess) {
-            SuccessSheet(consecutiveDays: viewModel.consecutiveDays) {
-                viewModel.showSuccess = false
-            }
-            .presentationDetents([.medium])
+            SuccessSheet(
+                consecutiveDays: viewModel.consecutiveDays,
+                aiResponse: viewModel.aiResponse
+            ) { viewModel.showSuccess = false }
+                .presentationDetents([.medium])
         }
         .alert("提示", isPresented: $viewModel.showError) {
             Button("确定", role: .cancel) {}
@@ -101,121 +50,101 @@ struct HomeView: View {
         }
     }
 
-    // MARK: - Greeting Section
-    private var greetingSection: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 6) {
-                Text("今天心情怎么样？")
-                    .font(.system(size: 26, weight: .bold))
-                    .foregroundColor(AppColors.textPrimary)
+    // MARK: - Header
+    private var headerCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(viewModel.greetingText)
+                        .font(.system(size: 28, weight: .bold, design: .serif))
+                        .foregroundColor(AppColors.textPrimary)
+                        .lineSpacing(6)
 
-                // 优化的日期显示 - 加大字号到14pt
-                Text(viewModel.currentDateText)
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundColor(Color(hex: "#666666"))
-            }
-
-            Spacer()
-
-            // 快捷模板切换按钮
-            Button {
-                withAnimation(.spring(response: 0.3)) {
-                    showQuickTemplates.toggle()
-                }
-            } label: {
-                Image(systemName: showQuickTemplates ? "star.fill" : "star")
-                    .font(.system(size: 20))
-                    .foregroundColor(showQuickTemplates ? Color(hex: "#FF7F50") : .gray)
-            }
-        }
-    }
-
-    // MARK: - Quick Templates Section
-    private var quickTemplatesSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("快捷记录")
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundColor(AppColors.textSecondary)
-
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 12) {
-                    ForEach(quickTemplates.indices, id: \.self) { index in
-                        let template = quickTemplates[index]
-                        QuickTemplateCard(
-                            emoji: template.mood.emoji,
-                            name: template.name
-                        ) {
-                            applyTemplate(template)
-                        }
+                    if let subtitle = viewModel.greetingSubtitle {
+                        Text(subtitle)
+                            .font(AppFonts.subtitle())
+                            .foregroundColor(AppColors.textSecondary)
                     }
+
+                    Text(viewModel.currentDateText)
+                        .font(AppFonts.tiny())
+                        .foregroundColor(AppColors.textLight)
+                        .padding(.top, 2)
                 }
-            }
-        }
-        .padding(.vertical, 8)
-        .padding(.horizontal, 12)
-        .background(Color.white)
-        .cornerRadius(12)
-    }
-
-    // MARK: - Mood Selector Section (2×3 Grid)
-    private var moodSelectorSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            // 2×3网格布局
-            let columns = Array(repeating: GridItem(.flexible(), spacing: 12), count: 3)
-
-            LazyVGrid(columns: columns, spacing: 12) {
-                ForEach(MoodType.allCases, id: \.self) { mood in
-                    ImprovedMoodButton(
-                        mood: mood,
-                        isSelected: viewModel.selectedMood == mood
-                    ) {
-                        withAnimation(.spring(response: 0.3)) {
-                            viewModel.selectMood(mood)
-                        }
-                    }
-                }
-            }
-        }
-        .padding(.vertical, 8)
-    }
-
-    // MARK: - Tag Selector Section (Grouped)
-    private var tagSelectorSection: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack {
-                Text("今天做了什么？（可选）")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundColor(AppColors.textSecondary)
-
                 Spacer()
 
-                // 已选标签数量
-                if !viewModel.selectedTags.isEmpty {
-                    Text("\(viewModel.selectedTags.count)个")
-                        .font(.system(size: 12))
-                        .foregroundColor(.white)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .background(Color(hex: "#FF7F50"))
-                        .cornerRadius(12)
+                if viewModel.consecutiveDays > 0 {
+                    streakBadge
                 }
             }
 
-            VStack(spacing: 12) {
-                ForEach(Array(tagGroups.keys.sorted()), id: \.self) { group in
-                    GroupedTagRow(
-                        groupName: group,
-                        tags: tagGroups[group] ?? [],
-                        selectedTags: viewModel.selectedTags,
-                        isExpanded: expandedGroups.contains(group)
-                    ) { tag in
-                        viewModel.toggleTag(tag)
-                    } onToggleExpand: {
-                        withAnimation(.spring(response: 0.3)) {
-                            if expandedGroups.contains(group) {
-                                expandedGroups.remove(group)
-                            } else {
-                                expandedGroups.insert(group)
+            if let snippet = viewModel.greetingInsightSnippet {
+                insightSnippet(snippet)
+            }
+        }
+        .padding(AppSpacing.cardInnerPadding)
+        .background(
+            RoundedRectangle(cornerRadius: AppRadius.xl)
+                .fill(Color(.systemBackground))
+                .shadow(color: AppShadow.low.color, radius: AppShadow.low.radius, y: AppShadow.low.y)
+        )
+    }
+
+    private var streakBadge: some View {
+        VStack(spacing: 4) {
+            ZStack {
+                Circle()
+                    .fill(AppColors.primary.opacity(0.1))
+                    .frame(width: 48, height: 48)
+                Image(systemName: "flame.fill")
+                    .font(.system(size: 22))
+                    .foregroundColor(AppColors.primary)
+            }
+            Text("\(viewModel.consecutiveDays) 天")
+                .font(AppFonts.tiny())
+                .foregroundColor(AppColors.primary)
+        }
+    }
+
+    private func insightSnippet(_ snippet: String) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: "sparkle")
+                .font(.system(size: 12))
+                .foregroundColor(AppColors.accentPurple.opacity(0.7))
+            Text(snippet)
+                .font(.system(size: 13, design: .serif))
+                .foregroundColor(AppColors.accentPurple.opacity(0.85))
+                .lineSpacing(4)
+                .lineLimit(2)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .background(
+            RoundedRectangle(cornerRadius: AppRadius.md)
+                .fill(AppColors.accentPurple.opacity(0.05))
+                .overlay(
+                    RoundedRectangle(cornerRadius: AppRadius.md)
+                        .stroke(AppColors.accentPurple.opacity(0.08), lineWidth: 1)
+                )
+        )
+        .padding(.top, 8)
+    }
+
+    // MARK: - Mood Section
+    private var moodSection: some View {
+        VStack(spacing: AppSpacing.md) {
+            if viewModel.isLoadingConfigs {
+                HStack { Spacer(); ProgressView(); Spacer() }.padding()
+            } else {
+                let columns = Array(repeating: GridItem(.flexible(), spacing: 14), count: 2)
+                LazyVGrid(columns: columns, spacing: 14) {
+                    ForEach(viewModel.allMoodConfigs) { config in
+                        WarmMoodButton(
+                            moodConfig: config,
+                            isSelected: viewModel.selectedMood?.id == config.id
+                        ) {
+                            withAnimation(.spring(response: 0.4, dampingFraction: 0.7)) {
+                                viewModel.selectMood(config)
                             }
                         }
                     }
@@ -224,211 +153,415 @@ struct HomeView: View {
         }
     }
 
-    // MARK: - Note Input Section (Improved)
-    private var noteInputSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("想说点什么？（可选）")
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundColor(AppColors.textSecondary)
-
-            ZStack(alignment: .topLeading) {
-                // 自动扩展的文本编辑器
-                TextEditor(text: $viewModel.note)
-                    .font(.system(size: 15))
-                    .frame(minHeight: 100, maxHeight: 200)
-                    .padding(12)
-                    .background(Color.white)
-                    .cornerRadius(12)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 12)
-                            .stroke(Color.gray.opacity(0.2), lineWidth: 1)
-                    )
-                    .onChange(of: viewModel.note) { newValue in
-                        if newValue.count > 500 {
-                            viewModel.note = String(newValue.prefix(500))
-                        }
-                    }
-
-                if viewModel.note.isEmpty {
-                    Text("写下你的感受、回忆或想说的话…")
-                        .font(.system(size: 15))
-                        .foregroundColor(Color.gray.opacity(0.5))
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 20)
-                        .allowsHitTesting(false)
+    // MARK: - Quick Actions Bar
+    private var quickActionsBar: some View {
+        HStack(spacing: AppSpacing.md) {
+            QuickActionChip(
+                icon: "tag",
+                label: "标签",
+                badge: viewModel.selectedTags.isEmpty ? nil : "\(viewModel.selectedTags.count)",
+                isActive: showTagPicker
+            ) {
+                withAnimation(.spring(response: 0.3)) {
+                    showTagPicker.toggle()
+                    if showTagPicker { showNoteInput = false; showImagePicker = false }
                 }
+            }
 
-                // 字数统计
-                Text("\(viewModel.note.count)/500")
-                    .font(.system(size: 12))
-                    .foregroundColor(Color.gray.opacity(0.6))
-                    .padding(8)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+            QuickActionChip(
+                icon: "text.alignleft",
+                label: "备注",
+                badge: viewModel.note.isEmpty ? nil : "•",
+                isActive: showNoteInput
+            ) {
+                withAnimation(.spring(response: 0.3)) {
+                    showNoteInput.toggle()
+                    if showNoteInput { showTagPicker = false; showImagePicker = false }
+                }
+            }
+
+            QuickActionChip(
+                icon: "photo.on.rectangle",
+                label: "图片",
+                badge: viewModel.selectedImages.isEmpty ? nil : "\(viewModel.selectedImages.count)",
+                isActive: showImagePicker
+            ) {
+                withAnimation(.spring(response: 0.3)) {
+                    showImagePicker.toggle()
+                    if showImagePicker { showTagPicker = false; showNoteInput = false }
+                }
             }
         }
     }
 
-    // MARK: - Image Picker Section
-    private var imagePickerSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("添加图片（可选）")
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundColor(AppColors.textSecondary)
+    // MARK: - Expandable Content
+    @ViewBuilder
+    private var expandableContent: some View {
+        if showTagPicker {
+            tagPickerContent
+                .transition(.move(edge: .top).combined(with: .opacity))
+        }
 
-            ImagePickerView(selectedImages: $viewModel.selectedImages, maxImages: 9)
+        if showNoteInput {
+            noteInputContent
+                .transition(.move(edge: .top).combined(with: .opacity))
+        }
+
+        if showImagePicker {
+            imagePickerContent
+                .transition(.move(edge: .top).combined(with: .opacity))
         }
     }
 
-    // MARK: - Action Buttons
-    private var actionButtons: some View {
-        VStack(spacing: 12) {
-            // 主要按钮 - 记录心情
-            Button(action: {
-                // 点击动效
-                withAnimation(.spring(response: 0.2, dampingFraction: 0.6)) {
-                    buttonScale = 0.95
-                }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                    withAnimation(.spring(response: 0.2, dampingFraction: 0.6)) {
-                        buttonScale = 1.0
+    // MARK: - Tag Picker
+    private var tagPickerContent: some View {
+        VStack(alignment: .leading, spacing: AppSpacing.md) {
+            if viewModel.tagCategories.isEmpty {
+                Text("暂无标签配置")
+                    .font(AppFonts.caption())
+                    .foregroundColor(AppColors.textSecondary)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .padding()
+            } else {
+                ForEach(viewModel.tagCategories) { category in
+                    WarmTagGroup(
+                        category: category,
+                        selectedTagIds: viewModel.selectedTags,
+                        isExpanded: expandedCategoryIds.contains(category.id)
+                    ) { tagId in
+                        viewModel.toggleTag(tagId)
+                    } onToggle: {
+                        withAnimation(.spring(response: 0.3)) {
+                            if expandedCategoryIds.contains(category.id) {
+                                expandedCategoryIds.remove(category.id)
+                            } else {
+                                expandedCategoryIds.insert(category.id)
+                            }
+                        }
                     }
                 }
+            }
+        }
+    }
 
-                Task {
-                    await viewModel.submitMood()
+    // MARK: - Note Input
+    private var noteInputContent: some View {
+        ZStack(alignment: .topLeading) {
+            TextEditor(text: $viewModel.note)
+                .font(.system(size: 16))
+                .frame(minHeight: 100, maxHeight: 160)
+                .padding(AppSpacing.md)
+                .scrollContentBackground(.hidden)
+                .background(Color(.systemBackground))
+                .clipShape(RoundedRectangle(cornerRadius: AppRadius.lg))
+
+            if viewModel.note.isEmpty {
+                Text("写下你的感受…")
+                    .font(.system(size: 16))
+                    .foregroundColor(AppColors.textLight)
+                    .padding(.horizontal, AppSpacing.lg)
+                    .padding(.vertical, AppSpacing.xl)
+                    .allowsHitTesting(false)
+            }
+
+            VStack {
+                Spacer()
+                HStack {
+                    Spacer()
+                    Text("\(viewModel.note.count)/500")
+                        .font(AppFonts.small())
+                        .foregroundColor(viewModel.note.count > 450 ? AppColors.primary : AppColors.textLight)
+                        .padding(12)
                 }
-            }) {
-                HStack(spacing: 8) {
+            }
+        }
+        .onChange(of: viewModel.note) { newValue in
+            if newValue.count > 500 { viewModel.note = String(newValue.prefix(500)) }
+        }
+    }
+
+    // MARK: - Image Picker
+    private var imagePickerContent: some View {
+        ImagePickerView(selectedImages: $viewModel.selectedImages, maxImages: 9)
+    }
+
+    // MARK: - Submit Button
+    private var submitButton: some View {
+        VStack(spacing: 0) {
+            LinearGradient(
+                colors: [Color.clear, AppColors.background],
+                startPoint: .top, endPoint: .bottom
+            )
+            .frame(height: 24)
+
+            Button {
+                Task { await viewModel.submitMood() }
+            } label: {
+                HStack(spacing: 10) {
                     if viewModel.isLoading {
-                        ProgressView()
-                            .progressViewStyle(CircularProgressViewStyle(tint: .white))
+                        ProgressView().tint(.white)
                     } else {
-                        Image(systemName: "heart.fill")
-                            .font(.system(size: 16))
-                        Text("记录心情")
-                            .font(.system(size: 17, weight: .semibold))
+                        Image(systemName: "sparkles")
+                            .font(.system(size: 18))
+                        Text("记录此刻")
+                            .font(.system(size: 18, weight: .semibold, design: .rounded))
                     }
                 }
                 .foregroundColor(.white)
                 .frame(maxWidth: .infinity)
-                .frame(height: 54)
+                .frame(height: 56)
                 .background(
-                    LinearGradient(
-                        colors: viewModel.canSubmit ? [
-                            Color(hex: "#FF9966"),
-                            Color(hex: "#FF7F50")
-                        ] : [
-                            Color(hex: "#FF9966").opacity(0.5),
-                            Color(hex: "#FF7F50").opacity(0.5)
-                        ],
-                        startPoint: .leading,
-                        endPoint: .trailing
-                    )
+                    RoundedRectangle(cornerRadius: AppRadius.lg)
+                        .fill(
+                            LinearGradient(
+                                colors: viewModel.canSubmit
+                                    ? [AppColors.primary, AppColors.primaryDark]
+                                    : [Color.gray.opacity(0.3), Color.gray.opacity(0.2)],
+                                startPoint: .leading, endPoint: .trailing
+                            )
+                        )
                 )
-                .cornerRadius(14)
                 .shadow(
-                    color: viewModel.canSubmit ? Color(hex: "#FF7F50").opacity(0.4) : .clear,
-                    radius: 12,
-                    x: 0,
-                    y: 6
+                    color: viewModel.canSubmit ? AppColors.primary.opacity(0.35) : .clear,
+                    radius: 16, y: 8
                 )
-                .scaleEffect(buttonScale)
             }
             .disabled(!viewModel.canSubmit)
+            .buttonStyle(WarmPrimaryButtonStyle(isLoading: viewModel.isLoading))
+        }
+        .padding(.horizontal, AppSpacing.pageMargin)
+        .padding(.bottom, AppSpacing.xxl)
+        .background(AppColors.background)
+    }
+}
 
-            // 次要按钮 - 清空所有
-            if viewModel.hasAnyInput {
-                Button(action: {
-                    withAnimation(.spring(response: 0.3)) {
-                        viewModel.clearAll()
+// MARK: - Quick Action Chip
+struct QuickActionChip: View {
+    let icon: String
+    let label: String
+    let badge: String?
+    let isActive: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Image(systemName: icon)
+                    .font(.system(size: 14, weight: .medium))
+                Text(label)
+                    .font(.system(size: 14, weight: .medium, design: .rounded))
+
+                if let badge = badge {
+                    Text(badge)
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(AppColors.primary)
+                        .clipShape(Capsule())
+                }
+            }
+            .foregroundColor(isActive ? AppColors.primary : AppColors.textSecondary)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .background(
+                RoundedRectangle(cornerRadius: AppRadius.md)
+                    .fill(isActive ? AppColors.primary.opacity(0.08) : Color(.systemBackground))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: AppRadius.md)
+                            .stroke(isActive ? AppColors.primary.opacity(0.3) : AppColors.divider, lineWidth: 1)
+                    )
+            )
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+// MARK: - Warm Mood Button
+struct WarmMoodButton: View {
+    let moodConfig: MoodConfig
+    let isSelected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 14) {
+                if moodConfig.iconType == .sfSymbol {
+                    Image(systemName: moodConfig.icon)
+                        .font(.system(size: 34))
+                        .foregroundColor(isSelected ? .white : moodConfig.colorValue)
+                } else {
+                    Text(moodConfig.icon)
+                        .font(.system(size: 38))
+                }
+
+                Text(moodConfig.name)
+                    .font(.system(size: 17, weight: .semibold, design: .rounded))
+                    .foregroundColor(isSelected ? .white : AppColors.textPrimary)
+
+                Spacer()
+            }
+            .padding(.horizontal, 18)
+            .padding(.vertical, 22)
+            .frame(maxWidth: .infinity)
+            .background(
+                RoundedRectangle(cornerRadius: AppRadius.lg)
+                    .fill(isSelected ? moodConfig.colorValue : Color(.systemBackground))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: AppRadius.lg)
+                    .stroke(isSelected ? Color.clear : Color.gray.opacity(0.12), lineWidth: 1)
+            )
+            .shadow(
+                color: isSelected ? moodConfig.colorValue.opacity(0.25) : AppShadow.low.color,
+                radius: isSelected ? 12 : AppShadow.low.radius,
+                y: isSelected ? 4 : AppShadow.low.y
+            )
+        }
+        .buttonStyle(WarmPrimaryButtonStyle())
+    }
+}
+
+// MARK: - Warm Tag Group
+struct WarmTagGroup: View {
+    let category: TagCategory
+    let selectedTagIds: Set<Int>
+    let isExpanded: Bool
+    let onTagTap: (Int) -> Void
+    let onToggle: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Button(action: onToggle) {
+                HStack(spacing: 8) {
+                    if let icon = category.icon {
+                        Image(systemName: icon)
+                            .font(.system(size: 15))
+                            .foregroundColor(category.colorValue ?? AppColors.primary)
                     }
-                }) {
-                    HStack(spacing: 6) {
-                        Image(systemName: "trash")
-                            .font(.system(size: 14))
-                        Text("清空所有")
-                            .font(.system(size: 15, weight: .medium))
+                    Text(category.name)
+                        .font(AppFonts.caption().weight(.semibold))
+                        .foregroundColor(AppColors.textPrimary)
+                    Spacer()
+                    Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundColor(AppColors.textLight)
+                }
+            }
+
+            if isExpanded {
+                FlowLayout(spacing: 10) {
+                    ForEach(category.tags) { tag in
+                        WarmTagChip(
+                            tag: tag,
+                            isSelected: selectedTagIds.contains(tag.id),
+                            categoryColor: category.colorValue
+                        ) { onTagTap(tag.id) }
                     }
-                    .foregroundColor(Color(hex: "#FF7F50"))
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 44)
-                    .background(Color(hex: "#FF7F50").opacity(0.1))
-                    .cornerRadius(12)
                 }
             }
         }
+        .padding(AppSpacing.cardInnerPadding)
+        .background(Color(.systemBackground))
+        .clipShape(RoundedRectangle(cornerRadius: AppRadius.lg))
     }
+}
 
-    // MARK: - Helper Methods
-    private func applyTemplate(_ template: (mood: MoodType, tags: [String], name: String)) {
-        withAnimation(.spring(response: 0.3)) {
-            viewModel.selectMood(template.mood)
-            viewModel.selectedTags = Set(template.tags)
+// MARK: - Warm Tag Chip
+struct WarmTagChip: View {
+    let tag: TagConfig
+    let isSelected: Bool
+    let categoryColor: Color?
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 5) {
+                if let icon = tag.icon {
+                    Image(systemName: icon)
+                        .font(.system(size: 13))
+                }
+                Text(tag.name)
+                    .font(.system(size: 14, weight: .medium, design: .rounded))
+            }
+            .foregroundColor(isSelected ? .white : AppColors.textSecondary)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .background(
+                Capsule()
+                    .fill(isSelected
+                          ? (categoryColor ?? AppColors.primary)
+                          : Color(.systemGray6))
+            )
         }
+        .buttonStyle(.plain)
     }
 }
 
 // MARK: - Success Sheet
 struct SuccessSheet: View {
     let consecutiveDays: Int
+    let aiResponse: String?
     let onDismiss: () -> Void
 
     var body: some View {
-        VStack(spacing: 24) {
+        VStack(spacing: AppSpacing.huge) {
             Spacer()
 
-            // 成功图标
             ZStack {
                 Circle()
-                    .fill(AppColors.moodHappy.opacity(0.2))
-                    .frame(width: 100, height: 100)
-
+                    .fill(AppColors.moodCalm.opacity(0.15))
+                    .frame(width: 110, height: 110)
                 Image(systemName: "checkmark.circle.fill")
-                    .font(.system(size: 50))
-                    .foregroundColor(AppColors.moodCalm)
+                    .font(.system(size: 52))
+                    .foregroundColor(AppColors.moodCalmDeep)
             }
 
-            // 成功文案
-            Text("记录成功！")
-                .font(AppFonts.title())
-                .foregroundColor(AppColors.textPrimary)
+            VStack(spacing: AppSpacing.sm) {
+                Text("记录成功！")
+                    .font(AppFonts.title())
+                Text("连续记录第 \(consecutiveDays) 天")
+                    .font(AppFonts.bodyRounded())
+                    .foregroundColor(AppColors.textSecondary)
+            }
 
-            Text("今天是你连续记录的第 \(consecutiveDays) 天")
-                .font(AppFonts.body())
-                .foregroundColor(AppColors.textSecondary)
+            if let response = aiResponse, !response.isEmpty {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 6) {
+                        Image(systemName: "sparkles")
+                            .font(.system(size: 13))
+                            .foregroundColor(AppColors.accentPurple)
+                        Text("AI 回应")
+                            .font(AppFonts.small())
+                            .foregroundColor(AppColors.accentPurple)
+                    }
+                    Text(response)
+                        .font(AppFonts.caption())
+                        .foregroundColor(AppColors.textPrimary)
+                        .lineSpacing(5)
+                }
+                .padding(AppSpacing.lg)
+                .background(AppColors.accentPurple.opacity(0.06))
+                .clipShape(RoundedRectangle(cornerRadius: AppRadius.lg))
+                .padding(.horizontal, AppSpacing.pageMargin)
+            }
 
             Spacer()
 
-            // 按钮
-            VStack(spacing: 12) {
-                Button(action: onDismiss) {
-                    Text("继续记录")
-                        .font(AppFonts.body())
-                        .fontWeight(.medium)
-                        .foregroundColor(.white)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 50)
-                        .background(AppColors.primary)
-                        .cornerRadius(12)
-                }
-
-                Button(action: onDismiss) {
-                    Text("查看日历")
-                        .font(AppFonts.body())
-                        .foregroundColor(AppColors.primary)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 50)
-                        .background(AppColors.primary.opacity(0.1))
-                        .cornerRadius(12)
-                }
+            Button(action: onDismiss) {
+                Text("好的")
+                    .font(.system(size: 17, weight: .semibold, design: .rounded))
+                    .foregroundColor(.white)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 52)
+                    .background(RoundedRectangle(cornerRadius: AppRadius.lg).fill(AppColors.primary))
             }
             .padding(.horizontal, AppSpacing.pageMargin)
-            .padding(.bottom, 30)
+            .padding(.bottom, 32)
         }
     }
 }
 
-// MARK: - Preview
 #Preview {
     HomeView()
 }

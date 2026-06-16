@@ -14,6 +14,10 @@ struct ImprovedHomeView: View {
     @State private var expandedGroups: Set<String> = ["工作学习", "生活娱乐", "情感社交", "其他"]
     @State private var showQuickTemplates = false
     @State private var buttonScale: CGFloat = 1.0
+    // DEPRECATED: Local state for old string-based tag system (this file needs migration)
+    @State private var localSelectedTags: Set<String> = []
+    // DEPRECATED: Local state for old MoodType system (this file needs migration)
+    @State private var localSelectedMood: MoodType?
 
     // 标签分组
     private let tagGroups: [String: [String]] = [
@@ -90,7 +94,7 @@ struct ImprovedHomeView: View {
             await viewModel.loadTags()
         }
         .sheet(isPresented: $viewModel.showSuccess) {
-            SuccessSheet(consecutiveDays: viewModel.consecutiveDays) {
+            SuccessSheet(consecutiveDays: viewModel.consecutiveDays, aiResponse: viewModel.aiResponse) {
                 viewModel.showSuccess = false
             }
             .presentationDetents([.medium])
@@ -170,10 +174,10 @@ struct ImprovedHomeView: View {
                 ForEach(MoodType.allCases, id: \.self) { mood in
                     ImprovedMoodButton(
                         mood: mood,
-                        isSelected: viewModel.selectedMood == mood
+                        isSelected: localSelectedMood == mood
                     ) {
                         withAnimation(.spring(response: 0.3)) {
-                            viewModel.selectMood(mood)
+                            localSelectedMood = mood
                         }
                     }
                 }
@@ -193,8 +197,8 @@ struct ImprovedHomeView: View {
                 Spacer()
 
                 // 已选标签数量
-                if !viewModel.selectedTags.isEmpty {
-                    Text("\(viewModel.selectedTags.count)个")
+                if !localSelectedTags.isEmpty {
+                    Text("\(localSelectedTags.count)个")
                         .font(.system(size: 12))
                         .foregroundColor(.white)
                         .padding(.horizontal, 8)
@@ -209,10 +213,10 @@ struct ImprovedHomeView: View {
                     GroupedTagRow(
                         groupName: group,
                         tags: tagGroups[group] ?? [],
-                        selectedTags: viewModel.selectedTags,
+                        selectedTags: localSelectedTags,
                         isExpanded: expandedGroups.contains(group)
                     ) { tag in
-                        viewModel.toggleTag(tag)
+                        toggleLocalTag(tag)
                     } onToggleExpand: {
                         withAnimation(.spring(response: 0.3)) {
                             if expandedGroups.contains(group) {
@@ -246,7 +250,7 @@ struct ImprovedHomeView: View {
                         RoundedRectangle(cornerRadius: 12)
                             .stroke(Color.gray.opacity(0.2), lineWidth: 1)
                     )
-                    .onChange(of: viewModel.note) { newValue in
+                    .onChange(of: viewModel.note) { oldValue, newValue in
                         if newValue.count > 500 {
                             viewModel.note = String(newValue.prefix(500))
                         }
@@ -363,10 +367,21 @@ struct ImprovedHomeView: View {
     }
 
     // MARK: - Helper Methods
+    // DEPRECATED: This file uses old MoodType enum, needs migration to MoodConfig
     private func applyTemplate(_ template: (mood: MoodType, tags: [String], name: String)) {
-        withAnimation(.spring(response: 0.3)) {
-            viewModel.selectMood(template.mood)
-            viewModel.selectedTags = Set(template.tags)
+        // TODO: Migrate to use MoodConfig instead of MoodType
+        // withAnimation(.spring(response: 0.3)) {
+        //     viewModel.selectMood(template.mood)
+        //     viewModel.selectedTags = Set(template.tags)
+        // }
+    }
+
+    // Local tag toggle for old string-based system
+    private func toggleLocalTag(_ tag: String) {
+        if localSelectedTags.contains(tag) {
+            localSelectedTags.remove(tag)
+        } else {
+            localSelectedTags.insert(tag)
         }
     }
 }

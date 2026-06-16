@@ -30,7 +30,6 @@ class LoginViewModel: ObservableObject {
     var canRegister: Bool {
         !username.isEmpty && username.count >= 3 && username.count <= 20 &&
         !password.isEmpty && password.count >= 6 && password.count <= 20 &&
-        password == confirmPassword &&
         !isLoading
     }
 

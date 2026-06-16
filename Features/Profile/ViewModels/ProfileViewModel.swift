@@ -17,9 +17,11 @@ class ProfileViewModel: ObservableObject {
     @Published var reminderEnabled: Bool = false
     @Published var reminderTime: Date = defaultReminderTime
     @Published var errorMessage: String?
+    @Published var summary: StatsSummary?
 
     // MARK: - Private Properties
     private let authService = AuthService.shared
+    private let moodService = MoodService.shared
 
     // MARK: - Static Properties
     private static var defaultReminderTime: Date {
@@ -38,6 +40,13 @@ class ProfileViewModel: ObservableObject {
             user = try await authService.getCurrentUser()
         } catch {
             // 使用缓存的用户信息
+        }
+
+        // 加载统计摘要
+        do {
+            summary = try await moodService.getStatsSummary()
+        } catch {
+            // 静默失败
         }
 
         // 加载提醒设置

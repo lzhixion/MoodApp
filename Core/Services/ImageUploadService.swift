@@ -65,7 +65,7 @@ class ImageUploadService {
         #if DEBUG
         baseURL = "http://localhost:8080"
         #else
-        baseURL = "https://api.moodapp.com"
+        baseURL = "http://localhost:8080"
         #endif
 
         guard let url = URL(string: "\(baseURL)/api/file/upload") else {

@@ -65,6 +65,7 @@ class AppState: ObservableObject {
 // MARK: - Notification Name Extension
 extension Notification.Name {
     static let tokenExpired = Notification.Name("com.mood.tokenExpired")
+    static let configsUpdated = Notification.Name("com.mood.configsUpdated")
 }
 
 // MARK: - Root View
@@ -86,71 +87,97 @@ struct RootView: View {
 // MARK: - Main Tab View
 struct MainTabView: View {
     @State private var selectedTab = 0
-
-    // 为每个Tab维护独立的NavigationPath
     @State private var homeNavPath = NavigationPath()
     @State private var calendarNavPath = NavigationPath()
     @State private var statsNavPath = NavigationPath()
     @State private var profileNavPath = NavigationPath()
 
+    private let tabItems: [(title: String, icon: String)] = [
+        ("记录", "square.and.pencil"),
+        ("日历", "calendar"),
+        ("统计", "chart.bar"),
+        ("我的", "person")
+    ]
+
     var body: some View {
-        TabView(selection: $selectedTab) {
-            NavigationStack(path: $homeNavPath) {
-                HomeView()
-            }
-            .tabItem {
-                Image(systemName: selectedTab == 0 ? "house.fill" : "house")
-                Text("记录")
-            }
-            .tag(0)
+        ZStack(alignment: .bottom) {
+            TabView(selection: $selectedTab) {
+                NavigationStack(path: $homeNavPath) {
+                    HomeView()
+                }
+                .tag(0)
 
-            NavigationStack(path: $calendarNavPath) {
-                CalendarView()
-            }
-            .tabItem {
-                Image(systemName: selectedTab == 1 ? "calendar.circle.fill" : "calendar.circle")
-                Text("日历")
-            }
-            .tag(1)
+                NavigationStack(path: $calendarNavPath) {
+                    CalendarView()
+                }
+                .tag(1)
 
-            NavigationStack(path: $statsNavPath) {
-                StatsView()
-            }
-            .tabItem {
-                Image(systemName: selectedTab == 2 ? "chart.bar.fill" : "chart.bar")
-                Text("统计")
-            }
-            .tag(2)
+                NavigationStack(path: $statsNavPath) {
+                    StatsView()
+                }
+                .tag(2)
 
-            NavigationStack(path: $profileNavPath) {
-                ProfileView()
+                NavigationStack(path: $profileNavPath) {
+                    ProfileView()
+                }
+                .tag(3)
             }
-            .tabItem {
-                Image(systemName: selectedTab == 3 ? "person.fill" : "person")
-                Text("我的")
-            }
-            .tag(3)
+            .toolbar(.hidden, for: .tabBar)
+
+            customTabBar
         }
-        .tint(AppColors.primary)
         .onChange(of: selectedTab) { newValue in
-            // 每次切换tab时，清空该tab的导航栈，确保返回根页面
             popToRoot(for: newValue)
         }
     }
 
-    // 返回指定tab的根页面
+    private var customTabBar: some View {
+        HStack(spacing: 0) {
+            ForEach(0..<tabItems.count, id: \.self) { index in
+                let isSelected = selectedTab == index
+                Button {
+                    withAnimation(.spring(response: 0.35, dampingFraction: 0.7)) {
+                        selectedTab = index
+                        popToRoot(for: index)
+                    }
+                } label: {
+                    VStack(spacing: 5) {
+                        ZStack(alignment: .topTrailing) {
+                            Image(systemName: isSelected
+                                  ? "\(tabItems[index].icon).fill"
+                                  : tabItems[index].icon)
+                                .font(.system(size: 22, weight: .medium))
+                                .symbolEffect(.bounce, value: isSelected)
+                        }
+
+                        Text(tabItems[index].title)
+                            .font(.system(size: 11, weight: isSelected ? .semibold : .medium, design: .rounded))
+                    }
+                    .foregroundColor(isSelected ? AppColors.primary : AppColors.textLight)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 10)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, 8)
+        .background(
+            RoundedRectangle(cornerRadius: 22)
+                .fill(Color(.systemBackground))
+                .shadow(color: Color.black.opacity(0.06), radius: 16, x: 0, y: -2)
+                .shadow(color: Color.black.opacity(0.04), radius: 4, x: 0, y: 4)
+        )
+        .padding(.horizontal, 16)
+        .padding(.bottom, 4)
+    }
+
     private func popToRoot(for tab: Int) {
         switch tab {
-        case 0:
-            homeNavPath = NavigationPath()
-        case 1:
-            calendarNavPath = NavigationPath()
-        case 2:
-            statsNavPath = NavigationPath()
-        case 3:
-            profileNavPath = NavigationPath()
-        default:
-            break
+        case 0: homeNavPath = NavigationPath()
+        case 1: calendarNavPath = NavigationPath()
+        case 2: statsNavPath = NavigationPath()
+        case 3: profileNavPath = NavigationPath()
+        default: break
         }
     }
 }

@@ -2,21 +2,22 @@
 //  ReportListView.swift
 //  MoodApp
 //
-//  Created on 2026/1/15.
+//  Updated - 呼吸感 + 设计 token 统一
 //
 
 import SwiftUI
 
 struct ReportListView: View {
     @StateObject private var viewModel = ReportViewModel()
+    @State private var showError: Bool = false
 
     var body: some View {
         Group {
-            if viewModel.isLoading {
+            if viewModel.isLoading && viewModel.reports.isEmpty {
                 LoadingView()
             } else if viewModel.reports.isEmpty {
                 EmptyStateView(
-                    icon: "📊",
+                    icon: "doc.text.magnifyingglass",
                     title: "还没有周报",
                     message: "坚持记录一周后生成第一份周报"
                 )
@@ -25,14 +26,38 @@ struct ReportListView: View {
             }
         }
         .navigationTitle("AI周报")
+        .toolbar {
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Button {
+                    Task { await viewModel.generateReport() }
+                } label: {
+                    if viewModel.isLoading {
+                        ProgressView()
+                    } else {
+                        Image(systemName: "plus.circle.fill")
+                            .font(.system(size: 22))
+                            .foregroundColor(AppColors.primary)
+                    }
+                }
+                .disabled(viewModel.isLoading)
+            }
+        }
         .task {
             await viewModel.loadReports()
+        }
+        .onChange(of: viewModel.errorMessage) { newValue in
+            showError = newValue != nil
+        }
+        .alert("提示", isPresented: $showError) {
+            Button("确定", role: .cancel) {}
+        } message: {
+            Text(viewModel.errorMessage ?? "")
         }
     }
 
     private var reportList: some View {
         ScrollView {
-            LazyVStack(spacing: 16) {
+            LazyVStack(spacing: AppSpacing.lg) {
                 ForEach(viewModel.reports) { report in
                     NavigationLink(destination: ReportDetailView(reportId: report.id)) {
                         ReportCard(report: report)
@@ -50,24 +75,28 @@ struct ReportCard: View {
     let report: WeeklyReport
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Text("📋")
-                    .font(.system(size: 24))
+                Image(systemName: "doc.text.fill")
+                    .font(.system(size: 20))
+                    .foregroundColor(AppColors.primary)
+                    .frame(width: 36, height: 36)
+                    .background(AppColors.primary.opacity(0.1))
+                    .clipShape(RoundedRectangle(cornerRadius: AppRadius.sm))
 
                 Text(report.weekRangeText)
-                    .font(AppFonts.body())
-                    .fontWeight(.medium)
+                    .font(AppFonts.subtitle())
                     .foregroundColor(AppColors.textPrimary)
 
                 Spacer()
 
                 Image(systemName: "chevron.right")
-                    .font(.caption)
+                    .font(.system(size: 13, weight: .medium))
                     .foregroundColor(AppColors.textLight)
             }
 
             Divider()
+                .foregroundColor(AppColors.divider)
 
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
@@ -82,8 +111,8 @@ struct ReportCard: View {
 
                         if report.trendDiff != 0 {
                             Text("\(report.trendIcon)\(abs(report.trendDiff).formatted1)")
-                                .font(AppFonts.caption())
-                                .foregroundColor(report.trendDiff > 0 ? AppColors.moodCalm : AppColors.moodSad)
+                                .font(AppFonts.small())
+                                .foregroundColor(report.trendDiff > 0 ? AppColors.moodCalmDeep : AppColors.moodSadDeep)
                         }
                     }
                 }
@@ -101,10 +130,8 @@ struct ReportCard: View {
                 }
             }
         }
-        .padding(16)
-        .background(Color.white)
-        .cornerRadius(16)
-        .shadow(color: Color.black.opacity(0.05), radius: 10, x: 0, y: 5)
+        .padding(AppSpacing.cardInnerPadding)
+        .warmCard(cornerRadius: AppRadius.lg)
     }
 }
 

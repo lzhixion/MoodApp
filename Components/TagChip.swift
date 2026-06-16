@@ -3,47 +3,53 @@
 //  MoodApp
 //
 //  Created on 2026/1/15.
+//  Updated on 2026/1/18 - 支持TagConfig
 //
 
 import SwiftUI
 import Combine
 
 struct TagChip: View {
-    let tag: Tag
+    let tag: TagConfig
     let isSelected: Bool
+    let categoryColor: Color?
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: 4) {
                 if let icon = tag.icon {
-                    Text(icon)
-                        .font(.system(size: 14))
+                    Image(systemName: icon)
+                        .font(.system(size: 12))
                 }
-
                 Text(tag.name)
-                    .font(AppFonts.caption())
+                    .font(.system(size: 13))
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 8)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
             .background(
-                Capsule()
-                    .fill(isSelected ? AppColors.primary.opacity(0.15) : Color.white)
+                isSelected ?
+                    (categoryColor ?? AppColors.primary) :
+                    Color.gray.opacity(0.1)
             )
-            .overlay(
-                Capsule()
-                    .stroke(isSelected ? AppColors.primary : AppColors.divider, lineWidth: 1)
-            )
-            .foregroundColor(isSelected ? AppColors.primary : AppColors.textSecondary)
+            .foregroundColor(isSelected ? .white : AppColors.textPrimary)
+            .cornerRadius(16)
         }
-        .buttonStyle(PlainButtonStyle())
     }
 }
 
 #Preview {
     HStack {
-        TagChip(tag: Tag(id: 1, name: "工作", icon: "💼", category: nil, sortOrder: 1, isActive: true), isSelected: true) {}
-        TagChip(tag: Tag(id: 2, name: "休息", icon: "🛋️", category: nil, sortOrder: 2, isActive: true), isSelected: false) {}
+        TagChip(
+            tag: TagConfig(id: 1, name: "工作", icon: "briefcase.fill", categoryId: 1, isSystem: true, sortOrder: 1),
+            isSelected: true,
+            categoryColor: Color(hex: "#FF9F43")
+        ) {}
+        TagChip(
+            tag: TagConfig(id: 2, name: "休息", icon: "bed.double.fill", categoryId: 2, isSystem: true, sortOrder: 2),
+            isSelected: false,
+            categoryColor: nil
+        ) {}
     }
     .padding()
 }

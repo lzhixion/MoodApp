@@ -78,6 +78,7 @@ enum APIEndpoint {
     // Report
     case reportList
     case reportDetail(Int)
+    case generateReport
 
     // Ranking
     case ranking(type: String, page: Int, pageSize: Int)
@@ -86,6 +87,26 @@ enum APIEndpoint {
 
     // Base
     case tags
+
+    // Config
+    case moodConfigs
+    case createMoodConfig
+    case updateMoodConfig(Int)
+    case deleteMoodConfig(Int)
+    case tagConfigs
+    case createTagConfig
+    case updateTagConfig(Int)
+    case deleteTagConfig(Int)
+    case createTagCategory
+    case updateTagCategory(Int)
+    case deleteTagCategory(Int)
+    case iconsList
+
+    // AI
+    case analyzeMood
+    case aiInsights(days: Int, refresh: Bool)
+    case aiGenerateReport
+    case dailyGreeting
 
     var path: String {
         switch self {
@@ -153,6 +174,8 @@ enum APIEndpoint {
             return "/api/report/list"
         case .reportDetail(let id):
             return "/api/report/\(id)"
+        case .generateReport:
+            return "/api/report/generate"
         case .ranking(let type, let page, let pageSize):
             return "/api/ranking?type=\(type)&page=\(page)&pageSize=\(pageSize)"
         case .myRank(let type):
@@ -161,12 +184,44 @@ enum APIEndpoint {
             return "/api/ranking/clear-cache"
         case .tags:
             return "/api/tag/list"
+        case .moodConfigs:
+            return "/api/config/moods"
+        case .createMoodConfig:
+            return "/api/config/moods"
+        case .updateMoodConfig(let id):
+            return "/api/config/moods/\(id)"
+        case .deleteMoodConfig(let id):
+            return "/api/config/moods/\(id)"
+        case .tagConfigs:
+            return "/api/config/tags"
+        case .createTagConfig:
+            return "/api/config/tags"
+        case .updateTagConfig(let id):
+            return "/api/config/tags/\(id)"
+        case .deleteTagConfig(let id):
+            return "/api/config/tags/\(id)"
+        case .createTagCategory:
+            return "/api/config/categories"
+        case .updateTagCategory(let id):
+            return "/api/config/categories/\(id)"
+        case .deleteTagCategory(let id):
+            return "/api/config/categories/\(id)"
+        case .iconsList:
+            return "/api/config/icons"
+        case .analyzeMood:
+            return "/api/ai/analyze-mood"
+        case .aiInsights(let days, let refresh):
+            return "/api/ai/insights?days=\(days)&refresh=\(refresh)"
+        case .aiGenerateReport:
+            return "/api/ai/reports"
+        case .dailyGreeting:
+            return "/api/ai/daily-greeting"
         }
     }
 
     var requiresAuth: Bool {
         switch self {
-        case .login, .register, .refreshToken, .tags:
+        case .login, .register, .refreshToken, .tags, .moodConfigs, .tagConfigs, .iconsList:
             return false
         default:
             return true
@@ -175,12 +230,15 @@ enum APIEndpoint {
 
     var method: HTTPMethod {
         switch self {
-        case .login, .register, .refreshToken, .createMood, .uploadImage, .clearRankingCache:
+        case .login, .register, .refreshToken, .createMood, .uploadImage, .clearRankingCache,
+             .createMoodConfig, .createTagConfig, .createTagCategory:
             return .post
-        case .updateUserInfo, .updateMood:
+        case .updateUserInfo, .updateMood, .updateMoodConfig, .updateTagConfig, .updateTagCategory:
             return .put
-        case .deleteMood, .logout:
+        case .deleteMood, .logout, .deleteMoodConfig, .deleteTagConfig, .deleteTagCategory:
             return .delete
+        case .analyzeMood, .aiGenerateReport, .generateReport:
+            return .post
         default:
             return .get
         }
@@ -198,9 +256,9 @@ actor NetworkManager {
     private init() {
         // 配置baseURL - 开发环境可改为本地地址
         #if DEBUG
-        self.baseURL = "http://localhost:8080"
+        self.baseURL = "http://121.40.103.191:8080"
         #else
-        self.baseURL = "https://api.moodapp.com"
+        self.baseURL = "http://121.40.103.191:8080"
         #endif
 
         // 配置URLSession
@@ -231,8 +289,14 @@ actor NetworkManager {
 
         // 添加认证头
         if endpoint.requiresAuth {
-            let token = try await TokenManager.shared.getValidAccessToken()
-            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+            do {
+                let token = try await TokenManager.shared.getValidAccessToken()
+                request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+                print("🔐 [NetworkManager] Auth token added for \(endpoint.path)")
+            } catch {
+                print("❌ [NetworkManager] Failed to get access token: \(error)")
+                throw error
+            }
         }
 
         // 添加请求体
@@ -262,7 +326,10 @@ actor NetworkManager {
 
         // 处理401未授权
         if httpResponse.statusCode == 401 {
+            print("❌ [NetworkManager] 401 Unauthorized - Clearing tokens and logging out")
             await TokenManager.shared.clearTokens()
+            // 发送Token失效通知，触发登出
+            NotificationCenter.default.post(name: .tokenExpired, object: nil)
             throw APIError.unauthorized
         }
 

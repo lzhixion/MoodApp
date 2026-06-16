@@ -2,7 +2,7 @@
 //  SplashView.swift
 //  MoodApp
 //
-//  启动页
+//  启动页 - 温暖治愈风
 //
 
 import SwiftUI
@@ -10,8 +10,8 @@ import SwiftUI
 struct SplashView: View {
     @EnvironmentObject var appState: AppState
     @State private var isActive = false
-    @State private var scale: CGFloat = 0.8
-    @State private var opacity: Double = 0.5
+    @State private var scale: CGFloat = 0.6
+    @State private var opacity: Double = 0
 
     var body: some View {
         if isActive {
@@ -22,52 +22,50 @@ struct SplashView: View {
                     LoginView()
                 }
             }
-            .animation(.easeInOut, value: appState.isLoggedIn)
         } else {
             ZStack {
                 LinearGradient(
                     colors: [
-                        Color(hex: "FF9F43").opacity(0.8),
-                        Color(hex: "74B9FF").opacity(0.6)
+                        Color(hex: "FFE0D3"),
+                        Color(hex: "FFD1C1"),
+                        Color(hex: "FFB89A")
                     ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
+                    startPoint: .top,
+                    endPoint: .bottom
                 )
                 .ignoresSafeArea()
 
-                VStack(spacing: 20) {
-                    // Logo
+                VStack(spacing: 24) {
                     ZStack {
                         Circle()
-                            .fill(Color.white.opacity(0.3))
-                            .frame(width: 140, height: 140)
+                            .fill(Color.white.opacity(0.4))
+                            .frame(width: 160, height: 160)
 
-                        Text("💭")
-                            .font(.system(size: 70))
+                        Image(systemName: "sun.max.fill")
+                            .font(.system(size: 64))
+                            .foregroundColor(AppColors.primary)
                     }
                     .scaleEffect(scale)
                     .opacity(opacity)
 
-                    // App Name
-                    Text("心情记录")
-                        .font(.system(size: 32, weight: .bold))
-                        .foregroundColor(.white)
+                    Text("Mood")
+                        .font(.system(size: 40, weight: .bold, design: .serif))
+                        .foregroundColor(AppColors.textPrimary)
                         .opacity(opacity)
 
-                    Text("每天一点，记录一生")
-                        .font(.system(size: 16))
-                        .foregroundColor(.white.opacity(0.9))
+                    Text("记录每一刻的心情")
+                        .font(AppFonts.bodyRounded())
+                        .foregroundColor(AppColors.textSecondary)
                         .opacity(opacity)
                 }
             }
             .onAppear {
-                withAnimation(.easeOut(duration: 0.8)) {
+                withAnimation(.spring(response: 0.8, dampingFraction: 0.7)) {
                     scale = 1.0
                     opacity = 1.0
                 }
-
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
-                    withAnimation {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) {
+                    withAnimation(.easeInOut(duration: 0.4)) {
                         isActive = true
                     }
                 }
@@ -78,4 +76,5 @@ struct SplashView: View {
 
 #Preview {
     SplashView()
+        .environmentObject(AppState())
 }

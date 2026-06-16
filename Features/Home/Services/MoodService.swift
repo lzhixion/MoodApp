@@ -62,7 +62,8 @@ class MoodService {
         return detail
     }
 
-    // MARK: - Get Tags
+    // MARK: - Get Tags (DEPRECATED - 使用ConfigService.getTagConfigs()代替)
+    @available(*, deprecated, message: "使用ConfigService.getTagConfigs()代替")
     func getTags() async throws -> [Tag] {
         let response: APIResponse<[Tag]> = try await NetworkManager.shared.request(
             endpoint: .tags

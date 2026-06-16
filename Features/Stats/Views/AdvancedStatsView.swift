@@ -12,6 +12,7 @@ import Charts
 struct AdvancedStatsView: View {
     @StateObject private var viewModel = AdvancedStatsViewModel()
     @Environment(\.dismiss) private var dismiss
+    @State private var aiInsights: [AIInsight] = []
 
     var body: some View {
         NavigationStack {
@@ -36,7 +37,7 @@ struct AdvancedStatsView: View {
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
-                    AdvancedStatsContentView(viewModel: viewModel)
+                    AdvancedStatsContentView(viewModel: viewModel, aiInsights: $aiInsights)
                 }
             }
             .background(AppColors.background)
@@ -63,6 +64,7 @@ struct AdvancedStatsView: View {
 @available(iOS 16.0, *)
 struct AdvancedStatsContentView: View {
     @ObservedObject var viewModel: AdvancedStatsViewModel
+    @Binding var aiInsights: [AIInsight]
 
     var body: some View {
         ScrollView {
@@ -125,11 +127,48 @@ struct AdvancedStatsContentView: View {
                     .padding(.horizontal)
                 }
 
+                // AI 智能洞察
+                if !aiInsights.isEmpty {
+                    VStack(alignment: .leading, spacing: AppSpacing.lg) {
+                        SectionHeader("AI 智能洞察", icon: "sparkles")
+
+                        VStack(spacing: AppSpacing.md) {
+                            ForEach(aiInsights) { insight in
+                                HStack(spacing: AppSpacing.lg) {
+                                    Image(systemName: insight.icon)
+                                        .font(.system(size: 20))
+                                        .foregroundColor(AppColors.accentPurple)
+                                        .frame(width: 40, height: 40)
+                                        .background(AppColors.accentPurple.opacity(0.1))
+                                        .clipShape(RoundedRectangle(cornerRadius: 10))
+
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        Text(insight.title)
+                                            .font(.system(size: 15, weight: .semibold, design: .rounded))
+                                            .foregroundColor(AppColors.textPrimary)
+                                        Text(insight.description)
+                                            .font(.system(size: 13))
+                                            .foregroundColor(AppColors.textSecondary)
+                                            .lineSpacing(2)
+                                    }
+                                    Spacer()
+                                }
+                                .padding(AppSpacing.lg)
+                                .warmCard(cornerRadius: 14)
+                            }
+                        }
+                    }
+                    .padding(.horizontal, AppSpacing.pageMargin)
+                }
+
                 // 底部占位空间
                 Spacer()
                     .frame(height: 100)
             }
             .padding(.vertical)
+        }
+        .task {
+            aiInsights = await AiService.shared.fetchInsights()
         }
     }
 }

@@ -39,8 +39,9 @@ struct EmptyStateView: View {
     var body: some View {
         VStack(spacing: 24) {
             // 动画图标
-            Text(icon)
-                .font(.system(size: 80))
+            Image(systemName: icon)
+                .font(.system(size: 56))
+                .foregroundColor(AppColors.primaryLight)
                 .scaleEffect(isAnimating ? 1.0 : 0.8)
                 .opacity(isAnimating ? 1.0 : 0.6)
                 .animation(
@@ -161,7 +162,7 @@ struct SimpleToastView: View {
 
 #Preview("Empty") {
     EmptyStateView(
-        icon: "📝",
+        icon: "square.and.pencil",
         title: "还没有记录",
         message: "去记录今天的心情吧",
         buttonTitle: "去记录"

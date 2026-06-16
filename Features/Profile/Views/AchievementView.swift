@@ -49,8 +49,9 @@ struct AchievementView: View {
     private var statsCard: some View {
         HStack(spacing: 20) {
             VStack(spacing: 8) {
-                Text("🏆")
-                    .font(.system(size: 40))
+                Image(systemName: "trophy.fill")
+                    .font(.system(size: 32))
+                    .foregroundColor(Color(hex: "FFD700"))
                 Text("\(viewModel.unlockedCount)/\(viewModel.totalCount)")
                     .font(.system(size: 24, weight: .bold))
                     .foregroundColor(AppColors.primary)
@@ -64,21 +65,20 @@ struct AchievementView: View {
                 .frame(height: 80)
 
             VStack(spacing: 8) {
-                Text("⭐")
-                    .font(.system(size: 40))
+                Image(systemName: "flame.fill")
+                    .font(.system(size: 32))
+                    .foregroundColor(AppColors.primary)
                 Text("\(viewModel.consecutiveDays)")
                     .font(.system(size: 24, weight: .bold))
-                    .foregroundColor(AppColors.secondary)
+                    .foregroundColor(AppColors.primaryLight)
                 Text("连续打卡")
                     .font(AppFonts.caption())
                     .foregroundColor(AppColors.textSecondary)
             }
             .frame(maxWidth: .infinity)
         }
-        .padding(20)
-        .background(Color.white)
-        .cornerRadius(16)
-        .shadow(color: Color.black.opacity(0.05), radius: 10, x: 0, y: 5)
+        .padding(AppSpacing.cardInnerPadding)
+        .warmCard(cornerRadius: AppRadius.xl)
     }
 
     // MARK: - Achievements Section
@@ -114,9 +114,10 @@ struct AchievementCard: View {
                     .fill(achievement.isUnlocked ? AppColors.primary.opacity(0.2) : Color.gray.opacity(0.1))
                     .frame(width: 60, height: 60)
 
-                Text(achievement.icon)
-                    .font(.system(size: 30))
-                    .grayscale(achievement.isUnlocked ? 0 : 0.9)
+                Image(systemName: achievement.icon)
+                    .font(.system(size: 24))
+                    .foregroundColor(achievement.isUnlocked ? AppColors.primary : AppColors.textLight)
+                    .opacity(achievement.isUnlocked ? 1 : 0.5)
             }
 
             // Content
@@ -167,10 +168,8 @@ struct AchievementCard: View {
                 }
             }
         }
-        .padding(16)
-        .background(Color.white)
-        .cornerRadius(12)
-        .shadow(color: Color.black.opacity(0.05), radius: 5, x: 0, y: 2)
+        .padding(AppSpacing.lg)
+        .warmCard(cornerRadius: AppRadius.md)
     }
 }
 
@@ -207,7 +206,7 @@ class AchievementViewModel: ObservableObject {
                 id: 1,
                 title: "初心者",
                 description: "连续记录 3 天",
-                icon: "🌱",
+                icon: "leaf.fill",
                 requiredDays: 3,
                 isUnlocked: consecutiveDays >= 3,
                 unlockedDate: consecutiveDays >= 3 ? Date() : nil
@@ -216,7 +215,7 @@ class AchievementViewModel: ObservableObject {
                 id: 2,
                 title: "坚持者",
                 description: "连续记录 7 天",
-                icon: "🌿",
+                icon: "flame.fill",
                 requiredDays: 7,
                 isUnlocked: consecutiveDays >= 7,
                 unlockedDate: consecutiveDays >= 7 ? Date() : nil
@@ -225,7 +224,7 @@ class AchievementViewModel: ObservableObject {
                 id: 3,
                 title: "习惯养成",
                 description: "连续记录 21 天",
-                icon: "🌳",
+                icon: "checkmark.seal.fill",
                 requiredDays: 21,
                 isUnlocked: consecutiveDays >= 21,
                 unlockedDate: consecutiveDays >= 21 ? Date() : nil
@@ -234,7 +233,7 @@ class AchievementViewModel: ObservableObject {
                 id: 4,
                 title: "月度达人",
                 description: "连续记录 30 天",
-                icon: "🏅",
+                icon: "medal.fill",
                 requiredDays: 30,
                 isUnlocked: consecutiveDays >= 30,
                 unlockedDate: consecutiveDays >= 30 ? Date() : nil
@@ -243,7 +242,7 @@ class AchievementViewModel: ObservableObject {
                 id: 5,
                 title: "季度冠军",
                 description: "连续记录 90 天",
-                icon: "🥇",
+                icon: "trophy.fill",
                 requiredDays: 90,
                 isUnlocked: consecutiveDays >= 90,
                 unlockedDate: consecutiveDays >= 90 ? Date() : nil
@@ -252,7 +251,7 @@ class AchievementViewModel: ObservableObject {
                 id: 6,
                 title: "半年坚守",
                 description: "连续记录 180 天",
-                icon: "💪",
+                icon: "star.circle.fill",
                 requiredDays: 180,
                 isUnlocked: consecutiveDays >= 180,
                 unlockedDate: consecutiveDays >= 180 ? Date() : nil
@@ -261,7 +260,7 @@ class AchievementViewModel: ObservableObject {
                 id: 7,
                 title: "年度大师",
                 description: "连续记录 365 天",
-                icon: "👑",
+                icon: "crown.fill",
                 requiredDays: 365,
                 isUnlocked: consecutiveDays >= 365,
                 unlockedDate: consecutiveDays >= 365 ? Date() : nil
@@ -270,7 +269,7 @@ class AchievementViewModel: ObservableObject {
                 id: 8,
                 title: "传奇记录者",
                 description: "连续记录 500 天",
-                icon: "🌟",
+                icon: "sparkles",
                 requiredDays: 500,
                 isUnlocked: consecutiveDays >= 500,
                 unlockedDate: consecutiveDays >= 500 ? Date() : nil
@@ -279,7 +278,7 @@ class AchievementViewModel: ObservableObject {
                 id: 9,
                 title: "终身成就",
                 description: "连续记录 1000 天",
-                icon: "💎",
+                icon: "diamond.fill",
                 requiredDays: 1000,
                 isUnlocked: consecutiveDays >= 1000,
                 unlockedDate: consecutiveDays >= 1000 ? Date() : nil

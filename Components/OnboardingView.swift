@@ -2,127 +2,76 @@
 //  OnboardingView.swift
 //  MoodApp
 //
-//  引导页
+//  Updated - 温暖治愈风引导页
 //
 
 import SwiftUI
 
-// MARK: - Onboarding Page Model
-struct OnboardingPage: Identifiable {
-    let id = UUID()
-    let icon: String
-    let title: String
-    let description: String
-    let color: Color
-}
-
-// MARK: - Onboarding View
 struct OnboardingView: View {
     @AppStorage("hasCompletedOnboarding") private var hasCompletedOnboarding = false
     @State private var currentPage = 0
 
-    let pages: [OnboardingPage] = [
-        OnboardingPage(
-            icon: "😊",
-            title: "记录心情",
-            description: "每天记录你的心情，了解自己的情绪变化",
-            color: Color(hex: "FFD93D")
-        ),
-        OnboardingPage(
-            icon: "📊",
-            title: "数据分析",
-            description: "查看心情趋势和统计数据，发现情绪规律",
-            color: Color(hex: "74B9FF")
-        ),
-        OnboardingPage(
-            icon: "🏆",
-            title: "打卡成就",
-            description: "连续打卡获得成就徽章，养成记录习惯",
-            color: Color(hex: "6BCB77")
-        ),
-        OnboardingPage(
-            icon: "🌟",
-            title: "开始使用",
-            description: "准备好开始你的心情记录之旅了吗？",
-            color: Color(hex: "FF9F43")
-        )
+    private let pages: [(icon: String, color: Color, title: String, subtitle: String)] = [
+        ("square.and.pencil", AppColors.primary, "记录心情", "简单几步，记录每一天的情绪变化"),
+        ("chart.bar.fill", AppColors.accentPurple, "发现规律", "通过数据了解自己的情绪模式"),
+        ("sparkles", AppColors.accentWarmYellow, "AI 洞察", "智能分析你的情绪趋势，给你温暖的陪伴"),
+        ("star.fill", AppColors.moodHappyDeep, "开始旅程", "你的情绪日记，从这里开始")
     ]
 
     var body: some View {
         ZStack {
-            // Background
             LinearGradient(
-                colors: [
-                    pages[currentPage].color.opacity(0.3),
-                    pages[currentPage].color.opacity(0.1)
-                ],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
+                colors: [Color(hex: "FFE0D3"), AppColors.background],
+                startPoint: .top,
+                endPoint: .bottom
             )
             .ignoresSafeArea()
-            .animation(.easeInOut(duration: 0.5), value: currentPage)
 
             VStack(spacing: 0) {
-                // Skip Button
-                HStack {
-                    Spacer()
-                    if currentPage < pages.count - 1 {
-                        Button(action: {
-                            hasCompletedOnboarding = true
-                        }) {
-                            Text("跳过")
-                                .font(.system(size: 16))
-                                .foregroundColor(Color(hex: "636E72"))
-                        }
-                        .padding(.trailing, 20)
-                        .padding(.top, 20)
-                    }
-                }
-
                 Spacer()
 
-                // Page Content
                 TabView(selection: $currentPage) {
-                    ForEach(Array(pages.enumerated()), id: \.element.id) { index, page in
-                        VStack(spacing: 30) {
-                            // Icon
-                            Text(page.icon)
-                                .font(.system(size: 100))
-                                .padding(.bottom, 20)
+                    ForEach(0..<pages.count, id: \.self) { index in
+                        VStack(spacing: AppSpacing.xxl) {
+                            ZStack {
+                                Circle()
+                                    .fill(pages[index].color.opacity(0.12))
+                                    .frame(width: 140, height: 140)
+                                Image(systemName: pages[index].icon)
+                                    .font(.system(size: 52))
+                                    .foregroundColor(pages[index].color)
+                            }
 
-                            // Title
-                            Text(page.title)
-                                .font(.system(size: 28, weight: .bold))
-                                .foregroundColor(Color(hex: "2D3436"))
+                            Text(pages[index].title)
+                                .font(.system(size: 28, weight: .bold, design: .rounded))
+                                .foregroundColor(AppColors.textPrimary)
 
-                            // Description
-                            Text(page.description)
-                                .font(.system(size: 18))
-                                .foregroundColor(Color(hex: "636E72"))
+                            Text(pages[index].subtitle)
+                                .font(AppFonts.bodyRounded())
+                                .foregroundColor(AppColors.textSecondary)
                                 .multilineTextAlignment(.center)
-                                .padding(.horizontal, 40)
+                                .padding(.horizontal, AppSpacing.xxxl)
                         }
                         .tag(index)
                     }
                 }
                 .tabViewStyle(.page(indexDisplayMode: .never))
-                .frame(height: 400)
 
-                Spacer()
-
-                // Page Indicator
+                // Page dots
                 HStack(spacing: 8) {
                     ForEach(0..<pages.count, id: \.self) { index in
                         Circle()
-                            .fill(currentPage == index ? Color(hex: "FF9F43") : Color.gray.opacity(0.3))
-                            .frame(width: currentPage == index ? 24 : 8, height: 8)
-                            .animation(.spring(), value: currentPage)
+                            .fill(currentPage == index ? AppColors.primary : AppColors.textLight.opacity(0.3))
+                            .frame(width: 8, height: 8)
+                            .animation(.spring(response: 0.3), value: currentPage)
                     }
                 }
-                .padding(.bottom, 30)
+                .padding(.top, AppSpacing.xxl)
 
-                // Action Button
-                Button(action: {
+                Spacer()
+
+                // Button
+                Button {
                     if currentPage < pages.count - 1 {
                         withAnimation {
                             currentPage += 1
@@ -130,18 +79,18 @@ struct OnboardingView: View {
                     } else {
                         hasCompletedOnboarding = true
                     }
-                }) {
-                    Text(currentPage < pages.count - 1 ? "下一步" : "开始使用")
-                        .font(.system(size: 18, weight: .semibold))
+                } label: {
+                    Text(currentPage < pages.count - 1 ? "继续" : "开始使用")
+                        .font(.system(size: 17, weight: .semibold, design: .rounded))
                         .foregroundColor(.white)
                         .frame(maxWidth: .infinity)
-                        .frame(height: 54)
+                        .frame(height: 52)
                         .background(
-                            RoundedRectangle(cornerRadius: 16)
-                                .fill(Color(hex: "FF9F43"))
+                            RoundedRectangle(cornerRadius: AppRadius.lg)
+                                .fill(AppColors.primary)
                         )
                 }
-                .padding(.horizontal, 30)
+                .padding(.horizontal, AppSpacing.pageMargin)
                 .padding(.bottom, 40)
             }
         }

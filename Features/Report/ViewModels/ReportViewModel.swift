@@ -50,4 +50,20 @@ class ReportViewModel: ObservableObject {
 
         isLoadingDetail = false
     }
+
+    func generateReport() async {
+        isLoading = true
+        errorMessage = nil
+
+        do {
+            let newReport = try await reportService.generateWeeklyReport()
+            reports.insert(newReport, at: 0)
+        } catch let error as APIError {
+            errorMessage = error.localizedDescription
+        } catch {
+            errorMessage = "生成失败，请稍后重试"
+        }
+
+        isLoading = false
+    }
 }

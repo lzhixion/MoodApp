@@ -40,9 +40,11 @@ final class TokenManager: @unchecked Sendable {
            let expiresAt = ISO8601DateFormatter().date(from: expiresAtString),
            Date().addingTimeInterval(300) < expiresAt,
            let token = keychain.get(Keys.accessToken) {
+            print("✅ [TokenManager] Using existing valid access token")
             return token
         }
 
+        print("⚠️ [TokenManager] Token expired or not found, refreshing...")
         // 需要刷新Token
         return try await refreshTokenIfNeeded()
     }
@@ -92,6 +94,7 @@ final class TokenManager: @unchecked Sendable {
 
             // 获取refreshToken
             guard let refreshToken = keychain.get(Keys.refreshToken) else {
+                print("❌ [TokenManager] No refresh token available")
                 let error = APIError.unauthorized
                 finishRefresh(with: .failure(error))
                 // 发送Token失效通知
@@ -100,6 +103,7 @@ final class TokenManager: @unchecked Sendable {
                 return
             }
 
+            print("🔄 [TokenManager] Refreshing access token...")
             // 执行刷新
             Task {
                 do {
@@ -112,9 +116,11 @@ final class TokenManager: @unchecked Sendable {
                     )
                     self.saveTokens(tokenResponse)
                     let token = authResponse.accessToken
+                    print("✅ [TokenManager] Token refreshed successfully")
                     self.finishRefresh(with: .success(token))
                     continuation.resume(returning: token)
                 } catch {
+                    print("❌ [TokenManager] Token refresh failed: \(error)")
                     self.clearTokens()
                     self.finishRefresh(with: .failure(error))
                     // 发送Token失效通知

@@ -592,6 +592,8 @@ class MoodEditViewModel: ObservableObject {
         images: nil,
         recordDate: "2026-01-17",
         recordTime: "14:30:00",
-        consecutiveDays: 5
+        consecutiveDays: 5,
+        moodConfig: nil,
+        tagConfigs: nil
     ))
 }
